@@ -33,7 +33,7 @@ import { PERMISSIONS } from '@/config/permissions';
 import { useAuth } from '@/context/AuthContext';
 import { getApiErrorMessage } from '@/services/api';
 import { billsApi, paymentsApi } from '@/services/himsApi';
-import { Admission, Bed, Patient, Ward } from '@/types/hims';
+import { Admission, Bed, BillItem, Patient, Ward } from '@/types/hims';
 import { formatDateTime, formatINR, paiseToRupees, rupeesToPaise } from '@/utils/format';
 
 export function BillDetailsPage() {
@@ -43,6 +43,7 @@ export function BillDetailsPage() {
   const { hasPermission } = useAuth();
 
   const [addItemOpen, setAddItemOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<BillItem | null>(null);
   const [payOpen, setPayOpen] = useState(false);
   const [finOpen, setFinOpen] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
@@ -66,6 +67,18 @@ export function BillDetailsPage() {
       queryClient.invalidateQueries({ queryKey: ['bills'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       setAddItemOpen(false);
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err)),
+  });
+
+  const updateItemMutation = useMutation({
+    mutationFn: ({ itemId, payload }: { itemId: string; payload: Record<string, unknown> }) =>
+      billsApi.updateItem(id!, itemId, payload),
+    onSuccess: () => {
+      toast.success('Charge item updated & totals recalculated');
+      queryClient.invalidateQueries({ queryKey: ['bills'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      setEditingItem(null);
     },
     onError: (err) => toast.error(getApiErrorMessage(err)),
   });
@@ -201,7 +214,7 @@ export function BillDetailsPage() {
                   <TableHead className="text-right">Qty</TableHead>
                   <TableHead className="text-right">Unit Price</TableHead>
                   <TableHead className="text-right">Line Total</TableHead>
-                  {canEditBill && <TableHead className="w-12"></TableHead>}
+                  {canEditBill && <TableHead className="w-20 text-right">Actions</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -229,15 +242,25 @@ export function BillDetailsPage() {
                       </TableCell>
                       {canEditBill && (
                         <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="icon-xs"
-                            className="text-destructive"
-                            aria-label="Remove charge item"
-                            onClick={() => setDeleteItemId(item._id)}
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-label={`Edit ${item.description}`}
+                              onClick={() => setEditingItem(item)}
+                            >
+                              <Pencil className="size-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              className="text-destructive"
+                              aria-label="Remove charge item"
+                              onClick={() => setDeleteItemId(item._id)}
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          </div>
                         </TableCell>
                       )}
                     </TableRow>
@@ -371,6 +394,29 @@ export function BillDetailsPage() {
               await addItemMutation.mutateAsync(payload);
             }}
           />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(editingItem)} onOpenChange={(o) => !o && setEditingItem(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Update Charge Item — {bill.billNumber}</DialogTitle>
+            <DialogDescription>
+              Edit quantity, unit price, category, or description. Totals recalculate on the server.
+            </DialogDescription>
+          </DialogHeader>
+          {editingItem && (
+            <AddBillItemForm
+              key={editingItem._id}
+              initialData={editingItem}
+              submitLabel="Save Charge Changes"
+              isSubmitting={updateItemMutation.isPending}
+              onCancel={() => setEditingItem(null)}
+              onSubmit={async (payload) => {
+                await updateItemMutation.mutateAsync({ itemId: editingItem._id, payload });
+              }}
+            />
+          )}
         </DialogContent>
       </Dialog>
 

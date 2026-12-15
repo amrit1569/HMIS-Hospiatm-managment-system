@@ -27,6 +27,7 @@ export function DoctorsPage() {
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState('');
+  const [departmentFilter, setDepartmentFilter] = useState('');
   const [activeFilter, setActiveFilter] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editingDoctor, setEditingDoctor] = useState<Doctor | null>(null);
@@ -35,10 +36,11 @@ export function DoctorsPage() {
   const canManage = hasPermission(PERMISSIONS.DOCTORS_MANAGE);
 
   const doctorsQuery = useQuery({
-    queryKey: ['doctors', { search, activeFilter }],
+    queryKey: ['doctors', { search, departmentFilter, activeFilter }],
     queryFn: () =>
       doctorsApi.list({
         search: search || undefined,
+        department: departmentFilter || undefined,
         active: activeFilter || undefined,
         limit: 50,
       }),
@@ -151,6 +153,19 @@ export function DoctorsPage() {
             value={search}
             onChange={setSearch}
             placeholder="Search doctor, department, speciality..."
+          />
+          <FilterDropdown
+            value={departmentFilter}
+            onChange={setDepartmentFilter}
+            allLabel="All Departments"
+            options={[
+              'Cardiology',
+              'General Medicine',
+              'Orthopedics',
+              'Pediatrics',
+              'Neurology',
+              'Surgery',
+            ].map((dept) => ({ label: dept, value: dept }))}
           />
           <FilterDropdown
             value={activeFilter}

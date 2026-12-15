@@ -12,8 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Admission, Bed, BillItemCategory, Patient, Ward } from '@/types/hims';
-import { formatINR, rupeesToPaise } from '@/utils/format';
+import { Admission, Bed, BillItem, BillItemCategory, Patient, Ward } from '@/types/hims';
+import { formatINR, paiseToRupees, rupeesToPaise } from '@/utils/format';
 
 const BILL_CATEGORIES: BillItemCategory[] = [
   'Consultation',
@@ -34,11 +34,13 @@ const billItemSchema = z.object({
 type BillItemValues = z.infer<typeof billItemSchema>;
 
 export function AddBillItemForm({
+  initialData,
   isSubmitting = false,
   onSubmit,
   onCancel,
   submitLabel = 'Add Charge Item',
 }: {
+  initialData?: BillItem | null;
   isSubmitting?: boolean;
   onSubmit: (payload: {
     category: BillItemCategory;
@@ -58,10 +60,10 @@ export function AddBillItemForm({
   } = useForm<BillItemValues>({
     resolver: zodResolver(billItemSchema),
     defaultValues: {
-      category: 'Room/Bed',
-      description: '',
-      quantity: 1,
-      unitPriceRupees: 1500,
+      category: initialData?.category ?? 'Room/Bed',
+      description: initialData?.description ?? '',
+      quantity: initialData?.quantity ?? 1,
+      unitPriceRupees: initialData ? Number(paiseToRupees(initialData.unitPrice)) : 1500,
     },
   });
 
