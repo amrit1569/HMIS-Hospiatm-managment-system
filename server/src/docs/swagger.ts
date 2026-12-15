@@ -355,5 +355,9 @@ export const openApiSpec = {
     '/reports/revenue': { get: { tags: ['Reports'], security: bearerSecurity, summary: 'Revenue report', responses: { 200: { description: 'Report' } } } },
     '/reports/outstanding-dues': { get: { tags: ['Reports'], security: bearerSecurity, summary: 'Outstanding dues report', responses: { 200: { description: 'Report' } } } },
     '/reports/discharges': { get: { tags: ['Reports'], security: bearerSecurity, summary: 'Discharge report', responses: { 200: { description: 'Report' } } } },
+    '/settings': {
+      get: { tags: ['Settings'], security: bearerSecurity, summary: 'Get hospital configuration and sample defaults', responses: { 200: { description: 'Settings' } } },
+      put: { tags: ['Settings'], security: bearerSecurity, summary: 'Update hospital configuration (ADMIN)', responses: { 200: { description: 'Updated' }, 403: { description: 'Forbidden' } } },
+    },
   },
 };

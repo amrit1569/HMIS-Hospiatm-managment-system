@@ -525,4 +525,146 @@ describe('HIMS Complete Workflow & Business Integrity API Tests', () => {
     expect(dashRes.body.data.summary.totalPatients).toBeGreaterThanOrEqual(8);
     expect(dashRes.body.data.summary.todayDischarges).toBeGreaterThanOrEqual(2);
   });
+
+  it('CONCURRENCY, SLOT RELEASE, USER DEACTIVATION, REPORTS & SWAGGER: verifies race-condition safety and operational endpoints', async () => {
+    // 1. Concurrent bed allocation race condition test (2 patients targeting the exact same Available bed)
+    const pA = await request(app)
+      .post('/api/v1/patients')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        fullName: 'Race Test Alpha',
+        age: 30,
+        gender: 'Male',
+        phone: '+91-9911000011',
+        address: 'Bengaluru',
+        emergencyContact: { name: 'Alpha Kin', relation: 'Sibling', phone: '+91-9911000012' },
+      });
+    const pB = await request(app)
+      .post('/api/v1/patients')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        fullName: 'Race Test Beta',
+        age: 32,
+        gender: 'Female',
+        phone: '+91-9911000021',
+        address: 'Bengaluru',
+        emergencyContact: { name: 'Beta Kin', relation: 'Spouse', phone: '+91-9911000022' },
+      });
+    expect(pA.status).toBe(201);
+    expect(pB.status).toBe(201);
+
+    const raceBed = await Bed.findOne({ status: 'Available' });
+    expect(raceBed).toBeTruthy();
+
+    const [r1, r2] = await Promise.all([
+      request(app)
+        .post('/api/v1/admissions')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          patientId: pA.body.data.patient._id,
+          doctorId,
+          department: 'Cardiology',
+          bedId: String(raceBed!._id),
+          admissionReason: 'Concurrent test A',
+        }),
+      request(app)
+        .post('/api/v1/admissions')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          patientId: pB.body.data.patient._id,
+          doctorId,
+          department: 'Cardiology',
+          bedId: String(raceBed!._id),
+          admissionReason: 'Concurrent test B',
+        }),
+    ]);
+
+    const statuses = [r1.status, r2.status].sort();
+    expect(statuses).toEqual([201, 409]);
+
+    // 2. Cancelled appointment releases slot for rebooking
+    const nextDateKey = '2026-12-20';
+    const slotBook = await request(app)
+      .post('/api/v1/appointments')
+      .set('Authorization', `Bearer ${receptionToken}`)
+      .send({
+        patientId: pA.body.data.patient._id,
+        doctorId,
+        department: 'Cardiology',
+        appointmentDate: nextDateKey,
+        timeSlot: '11:30',
+        reason: 'Initial slot',
+      });
+    expect(slotBook.status).toBe(201);
+
+    const cancelRes = await request(app)
+      .patch(`/api/v1/appointments/${slotBook.body.data.appointment._id}/cancel`)
+      .set('Authorization', `Bearer ${receptionToken}`)
+      .send({ cancellationReason: 'Patient rescheduled' });
+    expect(cancelRes.status).toBe(200);
+    expect(cancelRes.body.data.appointment.status).toBe('Cancelled');
+
+    const rebookRes = await request(app)
+      .post('/api/v1/appointments')
+      .set('Authorization', `Bearer ${receptionToken}`)
+      .send({
+        patientId: pB.body.data.patient._id,
+        doctorId,
+        department: 'Cardiology',
+        appointmentDate: nextDateKey,
+        timeSlot: '11:30',
+        reason: 'Rebooked released slot',
+      });
+    expect(rebookRes.status).toBe(201);
+
+    // 3. Deactivated user JWT is rejected immediately
+    const tempUserRes = await request(app)
+      .post('/api/v1/users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Temp Staff',
+        email: 'temp.staff@hims.demo',
+        password: 'TempPass@123',
+        role: 'RECEPTION',
+      });
+    expect(tempUserRes.status).toBe(201);
+    const tempUserId = tempUserRes.body.data.user._id;
+
+    const tempLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'temp.staff@hims.demo', password: 'TempPass@123' });
+    expect(tempLogin.status).toBe(200);
+    const tempToken = tempLogin.body.data.token as string;
+
+    const deactivateRes = await request(app)
+      .patch(`/api/v1/users/${tempUserId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ active: false });
+    expect(deactivateRes.status).toBe(200);
+
+    const blockedAfterDeactivate = await request(app)
+      .get('/api/v1/patients')
+      .set('Authorization', `Bearer ${tempToken}`);
+    expect(blockedAfterDeactivate.status).toBe(403);
+
+    // 4. All 7 reports + Swagger JSON verify cleanly
+    const reportEndpoints = [
+      '/api/v1/reports/patients',
+      '/api/v1/reports/appointments',
+      '/api/v1/reports/admissions',
+      '/api/v1/reports/bed-occupancy',
+      '/api/v1/reports/revenue',
+      '/api/v1/reports/outstanding-dues',
+      '/api/v1/reports/discharges',
+    ];
+    for (const ep of reportEndpoints) {
+      const r = await request(app).get(ep).set('Authorization', `Bearer ${adminToken}`);
+      expect(r.status).toBe(200);
+      expect(r.body.success).toBe(true);
+    }
+
+    const swaggerJson = await request(app).get('/api/v1/docs.json');
+    expect(swaggerJson.status).toBe(200);
+    expect(swaggerJson.body.openapi).toBe('3.0.3');
+  });
 });
