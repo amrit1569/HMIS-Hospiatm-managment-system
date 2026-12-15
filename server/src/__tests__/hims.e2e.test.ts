@@ -337,6 +337,31 @@ describe('HIMS Complete Workflow & Business Integrity API Tests', () => {
     expect(addItemRes.body.data.bill.grandTotal).toBe(370000); // 420000 - 50000
     expect(addItemRes.body.data.bill.outstandingBalance).toBe(370000);
     expect(addItemRes.body.data.bill.paymentStatus).toBe('Unpaid');
+
+    // Update second item qty 1 -> 2, verify server recalculation, then restore to 1
+    const secondItemId = addItemRes.body.data.bill.items[1]._id as string;
+    const updQtyRes = await request(app)
+      .patch(`/api/v1/bills/${billId}/items/${secondItemId}`)
+      .set('Authorization', `Bearer ${billingToken}`)
+      .send({ quantity: 2 });
+    expect(updQtyRes.status).toBe(200);
+    expect(updQtyRes.body.data.bill.subtotal).toBe(540000);
+    expect(updQtyRes.body.data.bill.grandTotal).toBe(490000);
+
+    // Reject discount exceeding subtotal
+    const badDiscountRes = await request(app)
+      .patch(`/api/v1/bills/${billId}/financials`)
+      .set('Authorization', `Bearer ${billingToken}`)
+      .send({ discount: 9999999 });
+    expect(badDiscountRes.status).toBe(400);
+
+    // Restore second item quantity back to 1
+    const restoreQtyRes = await request(app)
+      .patch(`/api/v1/bills/${billId}/items/${secondItemId}`)
+      .set('Authorization', `Bearer ${billingToken}`)
+      .send({ quantity: 1 });
+    expect(restoreQtyRes.status).toBe(200);
+    expect(restoreQtyRes.body.data.bill.grandTotal).toBe(370000);
   });
 
   it('TEST 8: blocks discharge with pending dues & restricts override to ADMIN', async () => {
@@ -516,6 +541,39 @@ describe('HIMS Complete Workflow & Business Integrity API Tests', () => {
 
     const bed2AfterOverride = await Bed.findById(secondAvailableBedId);
     expect(bed2AfterOverride?.status).toBe('Available');
+
+    // QA Regression 1: Completed appointment cannot be reverted to Booked or Cancelled
+    const revertAptRes = await request(app)
+      .patch(`/api/v1/appointments/${appointmentId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'Booked' });
+    expect(revertAptRes.status).toBe(400);
+
+    // QA Regression 2: Discharged bill locks charge edits (409) but allows settling pending override dues (201)
+    const bill2Id = bill2Res.body.data.bill._id as string;
+    const postDischargeAddItem = await request(app)
+      .post(`/api/v1/bills/${bill2Id}/items`)
+      .set('Authorization', `Bearer ${billingToken}`)
+      .send({
+        description: 'Late unauthorized charge',
+        category: 'Other',
+        quantity: 1,
+        unitPrice: 50000,
+      });
+    expect(postDischargeAddItem.status).toBe(409);
+
+    const postOverridePay = await request(app)
+      .post('/api/v1/payments')
+      .set('Authorization', `Bearer ${billingToken}`)
+      .send({
+        billId: bill2Id,
+        amount: 150000,
+        mode: 'Bank Transfer',
+        idempotencyKey: 'test-post-override-settle-001',
+      });
+    expect(postOverridePay.status).toBe(201);
+    expect(postOverridePay.body.data.bill.paymentStatus).toBe('Paid');
+    expect(postOverridePay.body.data.bill.outstandingBalance).toBe(0);
 
     // Dashboard live stats & reports return valid real metrics
     const dashRes = await request(app)

@@ -50,7 +50,7 @@ export function BillDetailsPage() {
   const [discountRupees, setDiscountRupees] = useState('0');
   const [taxRupees, setTaxRupees] = useState('0');
 
-  const canEditBill = hasPermission(PERMISSIONS.BILLS_WRITE);
+  const hasBillWritePermission = hasPermission(PERMISSIONS.BILLS_WRITE);
   const canPay = hasPermission(PERMISSIONS.PAYMENTS_CREATE);
   const canDischarge = hasPermission(PERMISSIONS.DISCHARGES_CREATE);
 
@@ -129,6 +129,8 @@ export function BillDetailsPage() {
   const { bill, payments } = billQuery.data!;
   const patient = bill.patientId as Patient;
   const admission = bill.admissionId as Admission;
+  const isDischarged = admission?.status === 'Discharged';
+  const canEditBill = hasBillWritePermission && !isDischarged;
   const bed = admission?.bedId as Bed;
   const ward = bed?.wardId as Ward;
 
@@ -204,6 +206,11 @@ export function BillDetailsPage() {
               <CardTitle className="text-base">Itemized Charge Lines</CardTitle>
               <CardDescription>Server-computed totals in integer currency precision</CardDescription>
             </div>
+            {isDischarged && (
+              <Badge variant="outline" className="text-xs bg-slate-100 text-slate-700">
+                Finalized (Discharged)
+              </Badge>
+            )}
           </CardHeader>
           <CardContent className="p-0 overflow-x-auto">
             <Table>

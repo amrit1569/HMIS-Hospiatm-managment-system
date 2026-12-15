@@ -135,6 +135,16 @@ export async function listBills(query: Record<string, unknown>) {
   };
 }
 
+async function assertBillEditableBeforeDischarge(bill: IBill): Promise<void> {
+  const admission = await Admission.findById(bill.admissionId).select('status').lean();
+  if (admission?.status === 'Discharged') {
+    throw new AppError(
+      'Cannot modify charges on a finalized bill after patient discharge. Payments toward pending dues remain permitted.',
+      409
+    );
+  }
+}
+
 export async function createBill(
   input: {
     admissionId: string;
@@ -150,6 +160,9 @@ export async function createBill(
     throw new AppError('Admission not found.', 404, [
       { field: 'admissionId', message: 'Admission not found' },
     ]);
+  }
+  if (admission.status === 'Discharged') {
+    throw new AppError('Cannot create a new bill for an already discharged admission.', 409);
   }
 
   const existing = await Bill.findOne({ admissionId: input.admissionId });
@@ -222,6 +235,7 @@ export async function addBillItem(billId: string, itemInput: BillItemInput, user
   if (!bill) {
     throw new AppError('Bill not found.', 404);
   }
+  await assertBillEditableBeforeDischarge(bill);
 
   bill.items.push({
     description: itemInput.description,
@@ -246,6 +260,7 @@ export async function updateBillItem(
   if (!bill) {
     throw new AppError('Bill not found.', 404);
   }
+  await assertBillEditableBeforeDischarge(bill);
 
   const targetItem = bill.items.find((item) => String(item._id) === itemId);
   if (!targetItem) {
@@ -266,6 +281,7 @@ export async function deleteBillItem(billId: string, itemId: string) {
   if (!bill) {
     throw new AppError('Bill not found.', 404);
   }
+  await assertBillEditableBeforeDischarge(bill);
 
   const idx = bill.items.findIndex((item) => String(item._id) === itemId);
   if (idx === -1) {
@@ -285,6 +301,7 @@ export async function updateBillFinancials(
   if (!bill) {
     throw new AppError('Bill not found.', 404);
   }
+  await assertBillEditableBeforeDischarge(bill);
 
   await recalculateAndSaveBill(bill, options);
   return getBillById(billId);

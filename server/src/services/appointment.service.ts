@@ -193,8 +193,8 @@ export async function updateAppointmentStatus(
   if (appointment.status === 'Cancelled' && status !== 'Cancelled') {
     throw new AppError('Cancelled appointments cannot be reopened. Book a new appointment.', 400);
   }
-  if (appointment.status === 'Completed' && status === 'Cancelled') {
-    throw new AppError('Completed appointments cannot be cancelled.', 400);
+  if (appointment.status === 'Completed' && status !== 'Completed') {
+    throw new AppError('Completed appointments cannot be reverted or cancelled.', 400);
   }
 
   appointment.status = status;
