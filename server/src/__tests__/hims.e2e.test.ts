@@ -725,4 +725,126 @@ describe('HIMS Complete Workflow & Business Integrity API Tests', () => {
     expect(swaggerJson.status).toBe(200);
     expect(swaggerJson.body.openapi).toBe('3.0.3');
   });
+
+  it('DOCTOR ISOLATION, BED TRANSFER/RELEASE GUARD & TAX/PAID FLOOR: verifies deep RBAC and financial invariants', async () => {
+    // 1. Doctor isolation: doctor@hims.demo cannot read or consult on another doctor's appointment
+    const otherDoc = await Doctor.findOne({ email: 'priya.deshmukh@hims.demo' });
+    expect(otherDoc).toBeTruthy();
+
+    const otherAptRes = await request(app)
+      .post('/api/v1/appointments')
+      .set('Authorization', `Bearer ${receptionToken}`)
+      .send({
+        patientId: createdPatientId,
+        doctorId: String(otherDoc!._id),
+        department: otherDoc!.department,
+        appointmentDate: '2026-12-22',
+        timeSlot: '10:00',
+        reason: 'General medicine checkup',
+      });
+    expect(otherAptRes.status).toBe(201);
+    const otherAptId = otherAptRes.body.data.appointment._id as string;
+
+    const crossDocRead = await request(app)
+      .get(`/api/v1/appointments/${otherAptId}`)
+      .set('Authorization', `Bearer ${doctorToken}`);
+    expect(crossDocRead.status).toBe(403);
+
+    const crossDocConsult = await request(app)
+      .post('/api/v1/consultations')
+      .set('Authorization', `Bearer ${doctorToken}`)
+      .send({
+        appointmentId: otherAptId,
+        symptoms: 'Fever',
+        diagnosis: 'Viral syndrome',
+      });
+    expect(crossDocConsult.status).toBe(403);
+
+    // 2. Bed transfer & occupied release guard on a clean newly admitted patient
+    const patRes = await request(app)
+      .post('/api/v1/patients')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        fullName: 'Transfer QA Patient',
+        age: 45,
+        gender: 'Male',
+        phone: '+91-9922001100',
+        address: 'Bengaluru',
+        emergencyContact: { name: 'Transfer Kin', relation: 'Spouse', phone: '+91-9922001101' },
+      });
+    expect(patRes.status).toBe(201);
+
+    const freeBeds = await Bed.find({ status: 'Available' }).limit(2);
+    expect(freeBeds.length).toBeGreaterThanOrEqual(2);
+    const oldBedId = String(freeBeds[0]._id);
+    const newBedId = String(freeBeds[1]._id);
+
+    const freshAdmRes = await request(app)
+      .post('/api/v1/admissions')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        patientId: patRes.body.data.patient._id,
+        doctorId,
+        department: 'Cardiology',
+        bedId: oldBedId,
+        admissionReason: 'QA bed transfer & tax floor test',
+      });
+    expect(freshAdmRes.status).toBe(201);
+    const activeAdmId = freshAdmRes.body.data.admission._id as string;
+
+    // Manual release on occupied bed must fail with 409
+    const manualReleaseBlocked = await request(app)
+      .post(`/api/v1/beds/${oldBedId}/release`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(manualReleaseBlocked.status).toBe(409);
+
+    const transferRes = await request(app)
+      .post(`/api/v1/beds/${newBedId}/allocate`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ admissionId: activeAdmId });
+    expect(transferRes.status).toBe(200);
+
+    const oldBedAfter = await Bed.findById(oldBedId);
+    const newBedAfter = await Bed.findById(newBedId);
+    expect(oldBedAfter?.status).toBe('Available');
+    expect(newBedAfter?.status).toBe('Occupied');
+
+    // 3. Tax percent calculation & delete-item below paid floor protection
+    const taxBillRes = await request(app)
+      .post('/api/v1/bills')
+      .set('Authorization', `Bearer ${billingToken}`)
+      .send({
+        admissionId: activeAdmId,
+        items: [
+          { description: 'Room Stay', category: 'Room/Bed', quantity: 1, unitPrice: 100000 },
+          { description: 'Lab Workup', category: 'Lab', quantity: 1, unitPrice: 50000 },
+        ],
+        discount: 0,
+        taxPercent: 18,
+      });
+    expect(taxBillRes.status).toBe(201);
+    const taxBill = taxBillRes.body.data.bill;
+    expect(taxBill.subtotal).toBe(150000);
+    expect(taxBill.tax).toBe(27000); // 18% of 150000
+    expect(taxBill.grandTotal).toBe(177000);
+
+    // Pay 150000 (leaving 27000 due)
+    const payPart = await request(app)
+      .post('/api/v1/payments')
+      .set('Authorization', `Bearer ${billingToken}`)
+      .send({
+        billId: taxBill._id,
+        amount: 150000,
+        mode: 'Cash',
+        idempotencyKey: 'qa-tax-bill-part-001',
+      });
+    expect(payPart.status).toBe(201);
+
+    // Attempting to delete the 50000 Lab item would reduce grandTotal below 150000 paid -> blocked 400!
+    const secondTaxItemId = taxBill.items[1]._id as string;
+    const deleteBelowPaid = await request(app)
+      .delete(`/api/v1/bills/${taxBill._id}/items/${secondTaxItemId}`)
+      .set('Authorization', `Bearer ${billingToken}`);
+    expect(deleteBelowPaid.status).toBe(400);
+  });
 });

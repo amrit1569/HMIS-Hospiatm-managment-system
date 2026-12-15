@@ -216,6 +216,8 @@ export function ReportsPage() {
         <TabsContent value="appointments" className="mt-4">
           {appointmentsReport.isLoading ? (
             <LoadingState rows={5} />
+          ) : appointmentsReport.isError ? (
+            <ErrorState message={getApiErrorMessage(appointmentsReport.error)} />
           ) : (
             <Card>
               <CardHeader>
@@ -258,6 +260,8 @@ export function ReportsPage() {
         <TabsContent value="admissions" className="mt-4">
           {admissionsReport.isLoading ? (
             <LoadingState rows={5} />
+          ) : admissionsReport.isError ? (
+            <ErrorState message={getApiErrorMessage(admissionsReport.error)} />
           ) : (
             <Card>
               <CardHeader>
@@ -298,6 +302,8 @@ export function ReportsPage() {
         <TabsContent value="beds" className="mt-4">
           {bedReport.isLoading ? (
             <LoadingState rows={5} />
+          ) : bedReport.isError ? (
+            <ErrorState message={getApiErrorMessage(bedReport.error)} />
           ) : (
             <Card>
               <CardHeader>
@@ -348,6 +354,8 @@ export function ReportsPage() {
         <TabsContent value="revenue" className="mt-4">
           {revenueReport.isLoading ? (
             <LoadingState rows={5} />
+          ) : revenueReport.isError ? (
+            <ErrorState message={getApiErrorMessage(revenueReport.error)} />
           ) : (
             <Card>
               <CardHeader>
@@ -391,6 +399,8 @@ export function ReportsPage() {
         <TabsContent value="dues" className="mt-4">
           {duesReport.isLoading ? (
             <LoadingState rows={5} />
+          ) : duesReport.isError ? (
+            <ErrorState message={getApiErrorMessage(duesReport.error)} />
           ) : (
             <Card>
               <CardHeader>
@@ -436,6 +446,8 @@ export function ReportsPage() {
         <TabsContent value="discharges" className="mt-4">
           {dischargesReport.isLoading ? (
             <LoadingState rows={5} />
+          ) : dischargesReport.isError ? (
+            <ErrorState message={getApiErrorMessage(dischargesReport.error)} />
           ) : (
             <Card>
               <CardHeader>
