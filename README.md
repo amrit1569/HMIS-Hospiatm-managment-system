@@ -197,7 +197,8 @@ npm run lint
 
 ### Backend (Render)
 1. Connect the GitHub repository in Render using the included [`render.yaml`](render.yaml) blueprint (root directory: `server`, build: `npm install && npm run build`, start: `npm run start`, health check: `/api/v1/health`).
-2. Set `MONGODB_URI`, `JWT_SECRET`, and `CLIENT_URL` (your Vercel frontend URL) in Render environment variables.
+2. Set `MONGODB_URI`, `JWT_SECRET`, and `CLIENT_URL` (your Vercel frontend URL, comma-separated if multiple) in Render environment variables.
+3. `SEED_ON_EMPTY=true` is enabled in `render.yaml` so an empty MongoDB Atlas database automatically seeds demo accounts and sample hospital data on initial startup without requiring paid SSH shell access.
 
 ### Frontend (Vercel)
 1. Import the GitHub repository in Vercel with **Root Directory** set to `client`.

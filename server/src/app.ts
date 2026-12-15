@@ -5,12 +5,14 @@ import morgan from 'morgan';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
 import { apiV1Router } from './routes';
+import { AppError } from './utils/AppError';
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
 
   const allowedOrigins = env.CLIENT_URL.split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 
   app.use(
@@ -23,10 +25,11 @@ export function createApp() {
     cors({
       origin: (origin, callback) => {
         if (!origin) return callback(null, true);
-        if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+        const normalizedOrigin = origin.replace(/\/+$/, '');
+        if (allowedOrigins.includes('*') || allowedOrigins.includes(normalizedOrigin)) {
           return callback(null, true);
         }
-        return callback(new Error('Origin not allowed by CORS'));
+        return callback(new AppError('Origin not allowed by CORS', 403));
       },
       credentials: true,
     })

@@ -12,6 +12,7 @@ const envSchema = z.object({
   JWT_EXPIRES_IN: z.string().default('1d'),
   CLIENT_URL: z.string().default('http://localhost:5173'),
   RATE_LIMIT_LOGIN_MAX: z.coerce.number().int().positive().default(50),
+  SEED_ON_EMPTY: z.enum(['true', 'false']).optional().default('false'),
 });
 
 const parsed = envSchema.safeParse({
@@ -26,6 +27,7 @@ const parsed = envSchema.safeParse({
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN,
   CLIENT_URL: process.env.CLIENT_URL,
   RATE_LIMIT_LOGIN_MAX: process.env.RATE_LIMIT_LOGIN_MAX,
+  SEED_ON_EMPTY: process.env.SEED_ON_EMPTY,
 });
 
 if (!parsed.success) {
