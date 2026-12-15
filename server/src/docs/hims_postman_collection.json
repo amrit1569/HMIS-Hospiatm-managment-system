@@ -1,0 +1,263 @@
+{
+  "info": {
+    "name": "MedCore HIMS API v1",
+    "_postman_id": "d4fd52f8-hims-2026-postman-collection",
+    "description": "Complete Hospital Information Management System (HIMS) end-to-end API collection covering Registration, Appointment, Consultation, Admission, Bed Allocation, Billing, Payment, Discharge, Bed Release, Dashboard & Reports.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "patientId", "value": "" },
+    { "key": "doctorId", "value": "" },
+    { "key": "appointmentId", "value": "" },
+    { "key": "bedId", "value": "" },
+    { "key": "admissionId", "value": "" },
+    { "key": "billId", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "1. Health & Auth",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health", "auth": { "type": "noauth" } }
+        },
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.token) { pm.collectionVariables.set('token', res.data.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@hims.demo\",\n  \"password\": \"Demo@1234\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Current User (/auth/me)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "2. Patients & Doctors",
+      "item": [
+        {
+          "name": "List / Search Patients",
+          "request": { "method": "GET", "url": "{{baseUrl}}/patients?search=&page=1&limit=20" }
+        },
+        {
+          "name": "Register Patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.patient) { pm.collectionVariables.set('patientId', res.data.patient._id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/patients",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Siddharth Menon\",\n  \"age\": 44,\n  \"gender\": \"Male\",\n  \"phone\": \"+91-9845099887\",\n  \"bloodGroup\": \"O+\",\n  \"address\": \"24 Richmond Circle, Bengaluru\",\n  \"emergencyContact\": {\n    \"name\": \"Lakshmi Menon\",\n    \"relation\": \"Spouse\",\n    \"phone\": \"+91-9845099888\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Patient Full History",
+          "request": { "method": "GET", "url": "{{baseUrl}}/patients/{{patientId}}/history" }
+        },
+        {
+          "name": "List Doctors",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.length > 0) { pm.collectionVariables.set('doctorId', res.data[0]._id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/doctors" }
+        }
+      ]
+    },
+    {
+      "name": "3. Appointments & Consultations",
+      "item": [
+        {
+          "name": "Book Appointment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.appointment) { pm.collectionVariables.set('appointmentId', res.data.appointment._id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/appointments",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"doctorId\": \"{{doctorId}}\",\n  \"department\": \"Cardiology\",\n  \"appointmentDate\": \"2026-12-16\",\n  \"timeSlot\": \"16:00\",\n  \"reason\": \"Cardiac evaluation & ECG\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Record OPD Consultation",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/consultations",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointmentId\": \"{{appointmentId}}\",\n  \"symptoms\": \"Exertional chest tightness\",\n  \"diagnosis\": \"Hypertensive Urgency — Admit for Monitoring\",\n  \"clinicalNotes\": \"BP 164/98 mmHg. Advised IPD observation.\",\n  \"advice\": \"Bed rest & low sodium diet.\",\n  \"prescriptionItems\": [\n    {\n      \"medicineName\": \"Amlodipine 5mg\",\n      \"dosage\": \"1 tab\",\n      \"frequency\": \"OD\",\n      \"duration\": \"15 days\"\n    }\n  ],\n  \"markCompleted\": true\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. IPD Admissions & Beds",
+      "item": [
+        {
+          "name": "List Available Beds",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.length > 0) { pm.collectionVariables.set('bedId', res.data[0]._id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/beds?status=Available" }
+        },
+        {
+          "name": "Admit Patient & Allocate Bed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.admission) { pm.collectionVariables.set('admissionId', res.data.admission._id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admissions",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"doctorId\": \"{{doctorId}}\",\n  \"department\": \"Cardiology\",\n  \"bedId\": \"{{bedId}}\",\n  \"admissionReason\": \"Inpatient telemetry monitoring\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Billing, Payments & Discharge",
+      "item": [
+        {
+          "name": "Generate Bill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.bill) { pm.collectionVariables.set('billId', res.data.bill._id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/bills",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admissionId\": \"{{admissionId}}\",\n  \"items\": [\n    {\n      \"description\": \"Ward Bed Stay (1 day)\",\n      \"category\": \"Room/Bed\",\n      \"quantity\": 1,\n      \"unitPrice\": 150000\n    },\n    {\n      \"description\": \"ECG & Lipid Panel\",\n      \"category\": \"Lab\",\n      \"quantity\": 1,\n      \"unitPrice\": 100000\n    }\n  ],\n  \"discount\": 0,\n  \"tax\": 0\n}"
+            }
+          }
+        },
+        {
+          "name": "Record Full Payment",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/payments",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billId\": \"{{billId}}\",\n  \"amount\": 250000,\n  \"mode\": \"UPI\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Complete Discharge & Release Bed",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/discharges",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admissionId\": \"{{admissionId}}\",\n  \"diagnosis\": \"Stabilized Hypertension\",\n  \"summary\": \"BP normalized after 24h inpatient monitoring.\",\n  \"advice\": \"Continue oral medication and restrict sodium.\",\n  \"followUp\": \"Review in Cardiology OPD in 7 days.\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Dashboard & Reports",
+      "item": [
+        { "name": "Dashboard Stats", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/stats" } },
+        { "name": "Bed Occupancy Report", "request": { "method": "GET", "url": "{{baseUrl}}/reports/bed-occupancy" } },
+        { "name": "Outstanding Dues Report", "request": { "method": "GET", "url": "{{baseUrl}}/reports/outstanding-dues" } },
+        { "name": "Revenue Report", "request": { "method": "GET", "url": "{{baseUrl}}/reports/revenue" } }
+      ]
+    }
+  ]
+}
