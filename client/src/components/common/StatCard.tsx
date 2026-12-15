@@ -42,7 +42,7 @@ export function StatCard({
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {title}
             </p>
-            <p className="mt-2 text-2xl font-bold text-foreground tabular-nums truncate">
+            <p className="mt-2 text-xl xl:text-[22px] font-bold text-foreground tabular-nums break-words">
               {value}
             </p>
             {subtitle && (

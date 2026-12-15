@@ -97,7 +97,12 @@ export function LabPage() {
     {
       key: 'num',
       header: 'Request #',
-      render: (l) => <span className="font-mono text-xs font-semibold">{l.requestNumber}</span>,
+      render: (l) => (
+        <div className="flex flex-col gap-1 items-start">
+          <span className="font-mono text-xs font-semibold">{l.requestNumber}</span>
+          <StatusBadge status={l.priority} />
+        </div>
+      ),
     },
     {
       key: 'patient',
@@ -116,18 +121,13 @@ export function LabPage() {
       key: 'test',
       header: 'Diagnostic Test',
       render: (l) => (
-        <div>
+        <div className="max-w-xs">
           <p className="font-medium text-sm">{l.testName}</p>
           <p className="text-xs text-muted-foreground">
-            Ordered by {(l.doctorId as Doctor)?.name} • {formatDateTime(l.createdAt)}
+            {(l.doctorId as Doctor)?.name} • {formatDateTime(l.createdAt)}
           </p>
         </div>
       ),
-    },
-    {
-      key: 'priority',
-      header: 'Priority',
-      render: (l) => <StatusBadge status={l.priority} />,
     },
     {
       key: 'status',
@@ -138,7 +138,9 @@ export function LabPage() {
       key: 'result',
       header: 'Result Summary',
       render: (l) => (
-        <span className="text-xs text-muted-foreground">{l.resultSummary || 'Pending'}</span>
+        <span className="text-xs text-muted-foreground block max-w-[200px]">
+          {l.resultSummary || 'Pending'}
+        </span>
       ),
     },
     {

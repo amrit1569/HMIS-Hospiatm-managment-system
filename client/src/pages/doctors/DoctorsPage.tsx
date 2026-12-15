@@ -158,14 +158,19 @@ export function DoctorsPage() {
             value={departmentFilter}
             onChange={setDepartmentFilter}
             allLabel="All Departments"
-            options={[
-              'Cardiology',
-              'General Medicine',
-              'Orthopedics',
-              'Pediatrics',
-              'Neurology',
-              'Surgery',
-            ].map((dept) => ({ label: dept, value: dept }))}
+            options={Array.from(
+              new Set([
+                'Cardiology',
+                'General Medicine',
+                'Orthopedics',
+                'Pediatrics',
+                'Neurology',
+                'Surgery',
+                ...(doctorsQuery.data?.data ?? []).map((d) => d.department),
+              ])
+            )
+              .sort()
+              .map((dept) => ({ label: dept, value: dept }))}
           />
           <FilterDropdown
             value={activeFilter}
