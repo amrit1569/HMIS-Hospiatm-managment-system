@@ -1,0 +1,43 @@
+import { UserRole } from '@/types/hims';
+
+export const PERMISSIONS = {
+  DASHBOARD_READ: 'dashboard:read',
+  PATIENTS_READ: 'patients:read',
+  PATIENTS_CREATE: 'patients:create',
+  PATIENTS_UPDATE: 'patients:update',
+  DOCTORS_READ: 'doctors:read',
+  DOCTORS_MANAGE: 'doctors:manage',
+  APPOINTMENTS_READ: 'appointments:read',
+  APPOINTMENTS_CREATE: 'appointments:create',
+  APPOINTMENTS_UPDATE: 'appointments:update',
+  CONSULTATIONS_READ: 'consultations:read',
+  CONSULTATIONS_WRITE: 'consultations:write',
+  ADMISSIONS_READ: 'admissions:read',
+  ADMISSIONS_CREATE: 'admissions:create',
+  ADMISSIONS_NURSING: 'admissions:nursing',
+  BEDS_READ: 'beds:read',
+  BEDS_MANAGE: 'beds:manage',
+  BEDS_ALLOCATE: 'beds:allocate',
+  BEDS_STATUS: 'beds:status',
+  BILLS_READ: 'bills:read',
+  BILLS_WRITE: 'bills:write',
+  PAYMENTS_READ: 'payments:read',
+  PAYMENTS_CREATE: 'payments:create',
+  DISCHARGES_READ: 'discharges:read',
+  DISCHARGES_CREATE: 'discharges:create',
+  DISCHARGES_OVERRIDE: 'discharges:override',
+  REPORTS_READ: 'reports:read',
+  LAB_READ: 'lab:read',
+  LAB_UPDATE: 'lab:update',
+  USERS_MANAGE: 'users:manage',
+  SETTINGS_MANAGE: 'settings:manage',
+} as const;
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  ADMIN: 'Hospital Admin',
+  RECEPTION: 'Front Desk / Reception',
+  DOCTOR: 'Physician / Doctor',
+  NURSE: 'Ward Nurse',
+  BILLING: 'Billing Officer',
+  LAB: 'Laboratory Technician',
+};

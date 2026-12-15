@@ -1,0 +1,156 @@
+import { ChevronRight, LogOut, Menu, Settings, User as UserIcon } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ROLE_LABELS } from '@/config/permissions';
+import { useAuth } from '@/context/AuthContext';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+
+const ROUTE_TITLES: Record<string, string> = {
+  '/dashboard': 'Hospital Overview Dashboard',
+  '/patients': 'Patient Registry',
+  '/appointments': 'Appointment & OPD Schedule',
+  '/doctors': 'Doctors & Clinical Directory',
+  '/consultations': 'OPD Consultations',
+  '/admissions': 'IPD Admissions',
+  '/beds': 'Ward & Bed Management',
+  '/billing': 'Billing & Charge Ledger',
+  '/payments': 'Payment Transactions',
+  '/discharge': 'Discharge & Bed Release',
+  '/lab': 'Diagnostic Lab Queue',
+  '/reports': 'Operational & Financial Reports',
+  '/users': 'User & Access Management',
+  '/settings': 'Hospital Settings',
+};
+
+function getInitials(name?: string): string {
+  if (!name) return 'U';
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('');
+}
+
+export function Header({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
+  const { user, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const segments = location.pathname.split('/').filter(Boolean);
+  const basePath = `/${segments[0] ?? 'dashboard'}`;
+  const pageTitle = ROUTE_TITLES[basePath] ?? 'HIMS Workspace';
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
+  return (
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-card/95 backdrop-blur-xs px-4 sm:px-6">
+      <div className="flex items-center gap-3 min-w-0">
+        <Button
+          variant="outline"
+          size="icon-sm"
+          onClick={onOpenMobileMenu}
+          aria-label="Open navigation menu"
+          className="lg:hidden shrink-0"
+        >
+          <Menu className="size-4" />
+        </Button>
+
+        <div className="min-w-0">
+          <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1 text-xs text-muted-foreground">
+            <Link to="/dashboard" className="hover:text-foreground transition-colors">
+              HIMS
+            </Link>
+            {segments.map((seg, idx) => {
+              const isLast = idx === segments.length - 1;
+              const target = `/${segments.slice(0, idx + 1).join('/')}`;
+              const label =
+                idx === 0
+                  ? seg.charAt(0).toUpperCase() + seg.slice(1)
+                  : seg.length > 16
+                    ? 'Details'
+                    : seg;
+              return (
+                <span key={target} className="flex items-center gap-1">
+                  <ChevronRight className="size-3" />
+                  {isLast ? (
+                    <span className="font-medium text-foreground">{label}</span>
+                  ) : (
+                    <Link to={target} className="hover:text-foreground transition-colors">
+                      {label}
+                    </Link>
+                  )}
+                </span>
+              );
+            })}
+          </nav>
+          <h1 className="text-base sm:text-lg font-bold text-foreground truncate">{pageTitle}</h1>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 shrink-0">
+        {user && (
+          <Badge
+            variant="secondary"
+            className="hidden md:inline-flex font-medium bg-teal-50 text-teal-800 border-teal-200"
+          >
+            {ROLE_LABELS[user.role] ?? user.role}
+          </Badge>
+        )}
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="flex items-center gap-2 px-2 h-10">
+              <Avatar className="size-8">
+                <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
+                  {getInitials(user?.name)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="hidden sm:flex flex-col items-start text-left">
+                <span className="text-sm font-medium leading-none">{user?.name}</span>
+                <span className="text-[11px] text-muted-foreground mt-0.5">{user?.email}</span>
+              </div>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>
+              <div className="flex flex-col gap-0.5">
+                <span className="font-semibold">{user?.name}</span>
+                <span className="text-xs font-normal text-muted-foreground">{user?.role}</span>
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem onClick={() => navigate('/settings')}>
+                <UserIcon />
+                Profile & Settings
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate('/settings')}>
+                <Settings />
+                Hospital Preferences
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
+              <LogOut />
+              Logout
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </header>
+  );
+}
