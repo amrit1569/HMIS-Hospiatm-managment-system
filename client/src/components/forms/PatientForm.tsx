@@ -14,9 +14,24 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Patient } from '@/types/hims';
+import { toDateInputValue } from '@/utils/format';
+
+function calculateAgeFromDobString(dobStr: string): number | null {
+  if (!dobStr) return null;
+  const dob = new Date(dobStr);
+  if (Number.isNaN(dob.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const m = today.getMonth() - dob.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+    age--;
+  }
+  return Math.max(0, Math.min(130, age));
+}
 
 const patientSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required'),
+  dateOfBirth: z.string().optional(),
   age: z.coerce.number().int().min(0, 'Age must be >= 0').max(130, 'Invalid age'),
   gender: z.enum(['Male', 'Female', 'Other']),
   phone: z.string().trim().min(7, 'Phone number is required'),
@@ -54,6 +69,7 @@ export function PatientForm({
     resolver: zodResolver(patientSchema),
     defaultValues: {
       fullName: initialData?.fullName ?? '',
+      dateOfBirth: toDateInputValue(initialData?.dateOfBirth),
       age: initialData?.age ?? 30,
       gender: initialData?.gender ?? 'Male',
       phone: initialData?.phone ?? '',
@@ -73,6 +89,7 @@ export function PatientForm({
   const submitHandler = async (values: PatientFormValues) => {
     await onSubmit({
       fullName: values.fullName,
+      dateOfBirth: values.dateOfBirth ? values.dateOfBirth : null,
       age: values.age,
       gender: values.gender,
       phone: values.phone,
@@ -97,6 +114,22 @@ export function PatientForm({
           {errors.fullName && (
             <p className="text-xs text-destructive">{errors.fullName.message}</p>
           )}
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="dob">Date of Birth (Optional)</Label>
+          <Input
+            id="dob"
+            type="date"
+            {...register('dateOfBirth', {
+              onChange: (e) => {
+                const computed = calculateAgeFromDobString(e.target.value);
+                if (computed !== null) {
+                  setValue('age', computed, { shouldValidate: true });
+                }
+              },
+            })}
+          />
         </div>
 
         <div className="flex flex-col gap-1.5">

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -21,11 +22,12 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { useAuth } from '@/context/AuthContext';
 import { Admission, Bed, Bill, Patient, Ward } from '@/types/hims';
-import { formatINR } from '@/utils/format';
+import { formatINR, getLocalDateTimeInput } from '@/utils/format';
 
 const dischargeSchema = z
   .object({
     admissionId: z.string().min(1, 'Select an active admission'),
+    dischargeAt: z.string().min(1, 'Discharge date & time is required'),
     diagnosis: z.string().trim().min(2, 'Final diagnosis is required'),
     summary: z.string().trim().min(5, 'Clinical discharge summary is required'),
     advice: z.string().trim().min(2, 'Discharge advice is required'),
@@ -51,7 +53,7 @@ export function DischargeForm({
   billsByAdmission: Map<string, Bill>;
   defaultAdmissionId?: string;
   isSubmitting?: boolean;
-  onSubmit: (payload: DischargeFormValues) => Promise<void> | void;
+  onSubmit: (payload: Record<string, unknown>) => Promise<void> | void;
 }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -70,7 +72,10 @@ export function DischargeForm({
   } = useForm<DischargeFormValues>({
     resolver: zodResolver(dischargeSchema),
     defaultValues: {
-      admissionId: defaultAdmissionId,
+      admissionId: activeAdmissions.some((a) => a._id === defaultAdmissionId)
+        ? defaultAdmissionId
+        : '',
+      dischargeAt: getLocalDateTimeInput(),
       diagnosis: '',
       summary: '',
       advice: '',
@@ -96,10 +101,14 @@ export function DischargeForm({
 
   const confirmDischarge = async () => {
     if (!pendingValues) return;
-    await onSubmit(pendingValues);
+    await onSubmit({
+      ...pendingValues,
+      dischargeAt: new Date(pendingValues.dischargeAt).toISOString(),
+    });
     setConfirmOpen(false);
     reset({
       admissionId: '',
+      dischargeAt: getLocalDateTimeInput(),
       diagnosis: '',
       summary: '',
       advice: '',
@@ -292,6 +301,14 @@ export function DischargeForm({
         )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5 sm:col-span-2">
+            <Label htmlFor="disAt">Discharge Date & Time *</Label>
+            <Input id="disAt" type="datetime-local" {...register('dischargeAt')} />
+            {errors.dischargeAt && (
+              <p className="text-xs text-destructive">{errors.dischargeAt.message}</p>
+            )}
+          </div>
+
           <div className="flex flex-col gap-1.5 sm:col-span-2">
             <Label htmlFor="disDiag">Final Discharge Diagnosis *</Label>
             <Textarea

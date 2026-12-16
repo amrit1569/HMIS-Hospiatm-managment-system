@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
+import { apiRateLimiter } from './middleware/rateLimit.middleware';
 import { sanitizeMongoOperators } from './middleware/sanitize.middleware';
 import { apiV1Router } from './routes';
 import { AppError } from './utils/AppError';
@@ -56,7 +57,7 @@ export function createApp() {
     });
   });
 
-  app.use('/api/v1', apiV1Router);
+  app.use('/api/v1', apiRateLimiter, apiV1Router);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

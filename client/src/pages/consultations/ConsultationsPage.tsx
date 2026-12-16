@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Plus, Stethoscope, Trash2 } from 'lucide-react';
+import { CheckCircle2, Info, Plus, Stethoscope, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -278,6 +279,15 @@ export function ConsultationsPage() {
             </CardHeader>
 
             <CardContent className="p-6 flex flex-col gap-5">
+              {!canWrite && (
+                <Alert className="bg-slate-50 border-slate-200 text-slate-800">
+                  <Info className="size-4" />
+                  <AlertDescription>
+                    Read-only clinical view. Only an assigned Doctor or Admin can record or edit
+                    consultation notes and prescriptions.
+                  </AlertDescription>
+                </Alert>
+              )}
               {/* Vitals */}
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">

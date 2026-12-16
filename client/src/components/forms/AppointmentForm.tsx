@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -14,6 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { appointmentsApi } from '@/services/himsApi';
 import { Doctor, Patient } from '@/types/hims';
 import { formatINR, getTodayDateKey } from '@/utils/format';
 
@@ -85,7 +87,25 @@ export function AppointmentForm({
 
   const selectedPatientId = watch('patientId');
   const selectedDoctorId = watch('doctorId');
+  const selectedDate = watch('appointmentDate');
   const selectedSlot = watch('timeSlot');
+
+  const doctorDayAppointmentsQuery = useQuery({
+    queryKey: ['appointments', 'slot-check', selectedDoctorId, selectedDate],
+    queryFn: () =>
+      appointmentsApi.list({
+        doctorId: selectedDoctorId,
+        date: selectedDate,
+        limit: 100,
+      }),
+    enabled: Boolean(selectedDoctorId && selectedDate),
+  });
+
+  const bookedSlots = new Set(
+    (doctorDayAppointmentsQuery.data?.data ?? [])
+      .filter((a) => a.status === 'Booked' || a.status === 'Confirmed' || a.status === 'Checked-in')
+      .map((a) => a.timeSlot)
+  );
 
   useEffect(() => {
     const doc = activeDoctors.find((d) => d._id === selectedDoctorId);
@@ -161,11 +181,14 @@ export function AppointmentForm({
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {TIME_SLOTS.map((slot) => (
-                  <SelectItem key={slot} value={slot}>
-                    {slot}
-                  </SelectItem>
-                ))}
+                {TIME_SLOTS.map((slot) => {
+                  const isBooked = bookedSlots.has(slot);
+                  return (
+                    <SelectItem key={slot} value={slot} disabled={isBooked}>
+                      {isBooked ? `${slot} (Booked)` : slot}
+                    </SelectItem>
+                  );
+                })}
               </SelectGroup>
             </SelectContent>
           </Select>

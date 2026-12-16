@@ -51,6 +51,22 @@ export function getTodayDateKey(): string {
   return `${y}-${m}-${d}`;
 }
 
+export function getLocalDateTimeInput(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${d}T${hh}:${mm}`;
+}
+
+export function toDateInputValue(dateInput?: string | Date | null): string {
+  if (!dateInput) return '';
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toISOString().slice(0, 10);
+}
+
 export function getPopulatedName(entity: unknown, fallback = '—'): string {
   if (!entity) return fallback;
   if (typeof entity === 'string') return entity;

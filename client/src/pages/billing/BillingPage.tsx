@@ -47,15 +47,20 @@ export function BillingPage() {
       }),
   });
 
+  const allBillsQuery = useQuery({
+    queryKey: ['bills', 'all-for-admission-map'],
+    queryFn: () => billsApi.list({ limit: 200 }),
+  });
+
   const admissionsQuery = useQuery({
     queryKey: ['admissions', 'for-billing'],
-    queryFn: () => admissionsApi.list({ limit: 100 }),
+    queryFn: () => admissionsApi.list({ status: 'Admitted', limit: 100 }),
   });
 
   useEffect(() => {
     const admParam = searchParams.get('admissionId');
-    if (admParam && billsQuery.data?.data) {
-      const existingBill = billsQuery.data.data.find((b) => {
+    if (admParam && allBillsQuery.data?.data) {
+      const existingBill = allBillsQuery.data.data.find((b) => {
         const admId =
           typeof b.admissionId === 'object' ? (b.admissionId as Admission)._id : b.admissionId;
         return admId === admParam;
@@ -66,7 +71,7 @@ export function BillingPage() {
         setCreateOpen(true);
       }
     }
-  }, [searchParams, billsQuery.data, canWrite, navigate]);
+  }, [searchParams, allBillsQuery.data, canWrite, navigate]);
 
   const createMutation = useMutation({
     mutationFn: billsApi.create,
@@ -81,7 +86,7 @@ export function BillingPage() {
   });
 
   const existingAdmissionIds = new Set(
-    (billsQuery.data?.data ?? []).map((b) =>
+    (allBillsQuery.data?.data ?? []).map((b) =>
       typeof b.admissionId === 'object' ? (b.admissionId as Admission)._id : b.admissionId
     )
   );

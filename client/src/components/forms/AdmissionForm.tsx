@@ -15,13 +15,14 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Bed, Doctor, Patient, Ward } from '@/types/hims';
-import { formatINR } from '@/utils/format';
+import { formatINR, getLocalDateTimeInput } from '@/utils/format';
 
 const admissionSchema = z.object({
   patientId: z.string().min(1, 'Select a patient'),
   doctorId: z.string().min(1, 'Select attending doctor'),
   department: z.string().trim().min(2, 'Department is required'),
   bedId: z.string().min(1, 'Select an available bed'),
+  admissionAt: z.string().min(1, 'Admission date & time is required'),
   admissionReason: z.string().trim().min(3, 'Admission reason is required'),
 });
 
@@ -33,7 +34,7 @@ interface AdmissionFormProps {
   beds: Bed[];
   defaultPatientId?: string;
   isSubmitting?: boolean;
-  onSubmit: (payload: AdmissionFormValues) => Promise<void> | void;
+  onSubmit: (payload: Record<string, unknown>) => Promise<void> | void;
   onCancel?: () => void;
 }
 
@@ -62,6 +63,7 @@ export function AdmissionForm({
       doctorId: '',
       department: '',
       bedId: '',
+      admissionAt: getLocalDateTimeInput(),
       admissionReason: '',
     },
   });
@@ -75,8 +77,15 @@ export function AdmissionForm({
     if (doc) setValue('department', doc.department);
   }, [doctorId, activeDoctors, setValue]);
 
+  const submitHandler = async (values: AdmissionFormValues) => {
+    await onSubmit({
+      ...values,
+      admissionAt: new Date(values.admissionAt).toISOString(),
+    });
+  };
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit(submitHandler)} className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <Label htmlFor="admPatient">Patient *</Label>
@@ -155,6 +164,14 @@ export function AdmissionForm({
             </SelectContent>
           </Select>
           {errors.bedId && <p className="text-xs text-destructive">{errors.bedId.message}</p>}
+        </div>
+
+        <div className="flex flex-col gap-1.5 sm:col-span-2">
+          <Label htmlFor="admAt">Admission Date & Time *</Label>
+          <Input id="admAt" type="datetime-local" {...register('admissionAt')} />
+          {errors.admissionAt && (
+            <p className="text-xs text-destructive">{errors.admissionAt.message}</p>
+          )}
         </div>
 
         <div className="flex flex-col gap-1.5 sm:col-span-2">
