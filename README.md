@@ -92,6 +92,7 @@ hims-hospital-management/
 - [04-UI-UX-BRIEF.md](docs/04-UI-UX-BRIEF.md) — Color palette, typography, responsive layout behavior, and chart/card conventions
 - [05-BACKEND-SCHEMA.md](docs/05-BACKEND-SCHEMA.md) — Complete Mongoose collections, fields, types, relationships, partial indexes, and ownership rules
 - [06-IMPLEMENTATION-PLAN.md](docs/06-IMPLEMENTATION-PLAN.md) — Phased build plan and deployment verification checklist
+- [WALKTHROUGH.md](docs/WALKTHROUGH.md) — Step-by-step 3–5 minute video recording & live QA evaluation guide
 
 ---
 
