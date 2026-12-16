@@ -69,7 +69,7 @@ export async function getDoctorAppointments(
   query: Record<string, unknown>,
   currentUser: AuthenticatedUser
 ) {
-  if (currentUser.role === 'DOCTOR' && currentUser.doctorId && currentUser.doctorId !== id) {
+  if (currentUser.role === 'DOCTOR' && (!currentUser.doctorId || currentUser.doctorId !== id)) {
     throw new AppError('Access denied. You can only view your own assigned appointments.', 403);
   }
   await getDoctorById(id);

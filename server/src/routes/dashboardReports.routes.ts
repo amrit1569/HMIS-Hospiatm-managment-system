@@ -2,7 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { PERMISSIONS } from '../config/permissions';
 import * as controller from '../controllers/dashboardReportsLab.controller';
-import { requireAuth, requirePermission } from '../middleware/auth.middleware';
+import { requireAnyPermission, requireAuth, requirePermission } from '../middleware/auth.middleware';
 import { validateBody, validateObjectIdParam } from '../middleware/validate.middleware';
 import { sendSuccess } from '../utils/apiResponse';
 import {
@@ -49,7 +49,7 @@ labRouter.use(requireAuth);
 labRouter.get('/', requirePermission(PERMISSIONS.LAB_READ), controller.listLabRequests);
 labRouter.post(
   '/',
-  requirePermission(PERMISSIONS.LAB_READ),
+  requireAnyPermission(PERMISSIONS.LAB_UPDATE, PERMISSIONS.CONSULTATIONS_WRITE),
   validateBody(createLabRequestSchema),
   controller.createLabRequest
 );

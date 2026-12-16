@@ -50,7 +50,8 @@ export async function createWard(input: {
   dailyRate: number;
   description?: string;
 }) {
-  const existing = await Ward.findOne({ name: new RegExp(`^${input.name.trim()}$`, 'i') });
+  const escapedName = input.name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const existing = await Ward.findOne({ name: new RegExp(`^${escapedName}$`, 'i') });
   if (existing) {
     throw new AppError('A ward with this name already exists.', 409, [
       { field: 'name', message: 'Ward name already exists' },

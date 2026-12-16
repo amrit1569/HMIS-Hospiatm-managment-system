@@ -1,5 +1,5 @@
 import { Admission } from '../models/Admission.model';
-import { Appointment } from '../models/Appointment.model';
+import { ACTIVE_APPOINTMENT_STATUSES, Appointment } from '../models/Appointment.model';
 import { Bed } from '../models/Bed.model';
 import { Bill } from '../models/Bill.model';
 import { Discharge } from '../models/Discharge.model';
@@ -167,7 +167,10 @@ export async function getDashboardAppointments() {
       .populate('doctorId', 'name department speciality')
       .sort({ timeSlot: 1 })
       .limit(15),
-    Appointment.find({ appointmentDateKey: { $gte: todayKey } })
+    Appointment.find({
+      appointmentDateKey: { $gte: todayKey },
+      status: { $in: ACTIVE_APPOINTMENT_STATUSES },
+    })
       .populate('patientId', 'uhid fullName phone gender age')
       .populate('doctorId', 'name department speciality')
       .sort({ appointmentDateKey: 1, timeSlot: 1 })

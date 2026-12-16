@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '@/services/api';
 import { authApi } from '@/services/himsApi';
@@ -16,6 +17,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_STORAGE_KEY));
   const [user, setUser] = useState<AuthUser | null>(() => {
     const raw = localStorage.getItem(USER_STORAGE_KEY);
@@ -57,13 +59,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [token]);
 
   const login = useCallback(async (email: string, password: string) => {
+    queryClient.clear();
     const result = await authApi.login({ email, password });
     localStorage.setItem(TOKEN_STORAGE_KEY, result.token);
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(result.user));
     setToken(result.token);
     setUser(result.user);
     return result.user;
-  }, []);
+  }, [queryClient]);
 
   const logout = useCallback(async () => {
     try {
@@ -73,10 +76,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
       localStorage.removeItem(USER_STORAGE_KEY);
+      queryClient.clear();
       setToken(null);
       setUser(null);
     }
-  }, [token]);
+  }, [token, queryClient]);
 
   const hasPermission = useCallback(
     (permission: string) => {

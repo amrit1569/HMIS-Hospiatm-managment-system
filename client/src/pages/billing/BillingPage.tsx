@@ -47,9 +47,17 @@ export function BillingPage() {
       }),
   });
 
+  const admParam = searchParams.get('admissionId') ?? '';
+
   const allBillsQuery = useQuery({
     queryKey: ['bills', 'all-for-admission-map'],
-    queryFn: () => billsApi.list({ limit: 200 }),
+    queryFn: () => billsApi.list({ limit: 100 }),
+  });
+
+  const admBillLookupQuery = useQuery({
+    queryKey: ['bills', 'by-admission', admParam],
+    queryFn: () => billsApi.list({ admissionId: admParam, limit: 1 }),
+    enabled: Boolean(admParam),
   });
 
   const admissionsQuery = useQuery({
@@ -58,20 +66,15 @@ export function BillingPage() {
   });
 
   useEffect(() => {
-    const admParam = searchParams.get('admissionId');
-    if (admParam && allBillsQuery.data?.data) {
-      const existingBill = allBillsQuery.data.data.find((b) => {
-        const admId =
-          typeof b.admissionId === 'object' ? (b.admissionId as Admission)._id : b.admissionId;
-        return admId === admParam;
-      });
+    if (admParam && admBillLookupQuery.data?.data) {
+      const existingBill = admBillLookupQuery.data.data[0];
       if (existingBill) {
         navigate(`/billing/${existingBill._id}`, { replace: true });
       } else if (canWrite) {
         setCreateOpen(true);
       }
     }
-  }, [searchParams, allBillsQuery.data, canWrite, navigate]);
+  }, [admParam, admBillLookupQuery.data, canWrite, navigate]);
 
   const createMutation = useMutation({
     mutationFn: billsApi.create,

@@ -20,6 +20,7 @@ export default defineConfig({
           'react-vendor': ['react', 'react-dom', 'react-router-dom'],
           'query-form-vendor': ['@tanstack/react-query', 'react-hook-form', 'zod', 'axios'],
           'charts-vendor': ['recharts'],
+          'radix-vendor': ['radix-ui'],
           'ui-vendor': ['lucide-react', 'sonner'],
         },
       },

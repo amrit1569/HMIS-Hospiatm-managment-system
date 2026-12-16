@@ -18,8 +18,11 @@ export async function listAppointments(
   const { page, limit, skip } = parsePagination(query);
   const filter: Record<string, unknown> = {};
 
-  // Doctors with a linked doctor profile default to their assigned appointments
-  if (currentUser.role === 'DOCTOR' && currentUser.doctorId) {
+  // Doctors can view only their own assigned appointments (fail closed if unlinked)
+  if (currentUser.role === 'DOCTOR') {
+    if (!currentUser.doctorId) {
+      return { items: [], meta: { page, limit, total: 0, totalPages: 1 } };
+    }
     filter.doctorId = currentUser.doctorId;
   } else if (query.doctorId && typeof query.doctorId === 'string') {
     filter.doctorId = query.doctorId;
@@ -161,8 +164,8 @@ export async function getAppointmentById(id: string, currentUser: AuthenticatedU
 
   if (
     currentUser.role === 'DOCTOR' &&
-    currentUser.doctorId &&
-    String((appointment.doctorId as unknown as { _id: string })._id) !== currentUser.doctorId
+    (!currentUser.doctorId ||
+      String((appointment.doctorId as unknown as { _id: string })._id) !== currentUser.doctorId)
   ) {
     throw new AppError('Access denied. This appointment is assigned to another doctor.', 403);
   }
@@ -184,8 +187,7 @@ export async function updateAppointmentStatus(
 
   if (
     currentUser.role === 'DOCTOR' &&
-    currentUser.doctorId &&
-    String(appointment.doctorId) !== currentUser.doctorId
+    (!currentUser.doctorId || String(appointment.doctorId) !== currentUser.doctorId)
   ) {
     throw new AppError('Access denied. You can only update your own assigned appointments.', 403);
   }

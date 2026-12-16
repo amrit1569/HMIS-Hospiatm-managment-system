@@ -49,6 +49,7 @@ export function LabPage() {
   const [resultSummary, setResultSummary] = useState('');
 
   const canUpdate = hasPermission(PERMISSIONS.LAB_UPDATE);
+  const canCreateOrder = canUpdate || hasPermission(PERMISSIONS.CONSULTATIONS_WRITE);
 
   const labQuery = useQuery({
     queryKey: ['lab-requests', { search, statusFilter }],
@@ -182,10 +183,12 @@ export function LabPage() {
             )}
           />
         </div>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus data-icon="inline-start" />
-          New Lab Order
-        </Button>
+        {canCreateOrder && (
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus data-icon="inline-start" />
+            New Lab Order
+          </Button>
+        )}
       </div>
 
       <DataTable
@@ -198,10 +201,12 @@ export function LabPage() {
         emptyTitle="No diagnostic lab requests"
         emptyDescription="Create a lab order directly or request tests from an OPD consultation."
         emptyAction={
-          <Button onClick={() => setCreateOpen(true)}>
-            <FlaskConical data-icon="inline-start" />
-            Order Lab Test
-          </Button>
+          canCreateOrder ? (
+            <Button onClick={() => setCreateOpen(true)}>
+              <FlaskConical data-icon="inline-start" />
+              Order Lab Test
+            </Button>
+          ) : undefined
         }
       />
 

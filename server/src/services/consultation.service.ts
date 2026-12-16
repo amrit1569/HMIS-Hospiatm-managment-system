@@ -13,7 +13,10 @@ export async function listConsultations(
   const { page, limit, skip } = parsePagination(query);
   const filter: Record<string, unknown> = {};
 
-  if (currentUser.role === 'DOCTOR' && currentUser.doctorId) {
+  if (currentUser.role === 'DOCTOR') {
+    if (!currentUser.doctorId) {
+      return { items: [], meta: { page, limit, total: 0, totalPages: 1 } };
+    }
     filter.doctorId = currentUser.doctorId;
   } else if (query.doctorId && typeof query.doctorId === 'string') {
     filter.doctorId = query.doctorId;
@@ -73,8 +76,7 @@ export async function createConsultation(
 
   if (
     currentUser.role === 'DOCTOR' &&
-    currentUser.doctorId &&
-    String(appointment.doctorId) !== currentUser.doctorId
+    (!currentUser.doctorId || String(appointment.doctorId) !== currentUser.doctorId)
   ) {
     throw new AppError('Access denied. This appointment is assigned to another doctor.', 403);
   }
@@ -141,8 +143,8 @@ export async function getConsultationById(id: string, currentUser: Authenticated
 
   if (
     currentUser.role === 'DOCTOR' &&
-    currentUser.doctorId &&
-    String((consultation.doctorId as unknown as { _id: string })._id) !== currentUser.doctorId
+    (!currentUser.doctorId ||
+      String((consultation.doctorId as unknown as { _id: string })._id) !== currentUser.doctorId)
   ) {
     throw new AppError('Access denied. Consultation belongs to another doctor.', 403);
   }
@@ -162,8 +164,7 @@ export async function updateConsultation(
 
   if (
     currentUser.role === 'DOCTOR' &&
-    currentUser.doctorId &&
-    String(consultation.doctorId) !== currentUser.doctorId
+    (!currentUser.doctorId || String(consultation.doctorId) !== currentUser.doctorId)
   ) {
     throw new AppError('Access denied. You can only edit your own consultations.', 403);
   }

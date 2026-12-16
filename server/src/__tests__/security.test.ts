@@ -210,6 +210,7 @@ describe('HIMS Security, Penetration & OWASP Hardening Suite', () => {
       { token: doctorToken, method: 'post', path: '/api/v1/bills', body: { admissionId: fakeId } },
       { token: nurseToken, method: 'post', path: '/api/v1/admissions', body: { patientId: fakeId } },
       { token: nurseToken, method: 'post', path: '/api/v1/discharges', body: { admissionId: fakeId } },
+      { token: nurseToken, method: 'post', path: '/api/v1/lab-requests', body: { patientId: fakeId, doctorId: fakeId, testName: 'CBC' } },
       { token: billingToken, method: 'post', path: '/api/v1/appointments', body: { patientId: fakeId } },
       { token: billingToken, method: 'post', path: '/api/v1/consultations', body: { appointmentId: fakeId } },
       { token: labToken, method: 'post', path: '/api/v1/patients', body: { fullName: 'X' } },
@@ -221,6 +222,61 @@ describe('HIMS Security, Penetration & OWASP Hardening Suite', () => {
       const res = c.body ? await req.send(c.body) : await req;
       expect(res.status).toBe(403);
     }
+
+    // Unlinked DOCTOR (doctorId: null) must fail closed on clinical queues and detail views
+    const unlinkedDocCreate = await request(app)
+      .post('/api/v1/users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Unlinked Physician',
+        email: 'unlinked.doc@hims.demo',
+        password: 'UnlinkedDoc@1',
+        role: 'DOCTOR',
+        doctorId: null,
+      });
+    expect(unlinkedDocCreate.status).toBe(201);
+
+    const unlinkedLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'unlinked.doc@hims.demo', password: 'UnlinkedDoc@1' });
+    expect(unlinkedLogin.status).toBe(200);
+    const unlinkedToken = unlinkedLogin.body.data.token as string;
+
+    const unlinkedAppts = await request(app)
+      .get('/api/v1/appointments')
+      .set('Authorization', `Bearer ${unlinkedToken}`);
+    expect(unlinkedAppts.status).toBe(200);
+    expect(unlinkedAppts.body.data).toEqual([]);
+
+    const unlinkedConsults = await request(app)
+      .get('/api/v1/consultations')
+      .set('Authorization', `Bearer ${unlinkedToken}`);
+    expect(unlinkedConsults.status).toBe(200);
+    expect(unlinkedConsults.body.data).toEqual([]);
+
+    const unlinkedCrossDoc = await request(app)
+      .get(`/api/v1/doctors/${String(otherDoc!._id)}/appointments`)
+      .set('Authorization', `Bearer ${unlinkedToken}`);
+    expect(unlinkedCrossDoc.status).toBe(403);
+
+    // Ward creation handles regex metacharacters safely without unescaped regex matching
+    const regexWard1 = await request(app)
+      .post('/api/v1/wards')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'ICU (Wing-A)+', type: 'ICU', floor: '5th', dailyRate: 600000 });
+    expect(regexWard1.status).toBe(201);
+
+    const regexWardDistinct = await request(app)
+      .post('/api/v1/wards')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'ICU Wing-A', type: 'ICU', floor: '5th', dailyRate: 600000 });
+    expect(regexWardDistinct.status).toBe(201);
+
+    const regexWardDup = await request(app)
+      .post('/api/v1/wards')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'icu (wing-a)+', type: 'ICU', floor: '5th', dailyRate: 600000 });
+    expect(regexWardDup.status).toBe(409);
   });
 
   it('MASS ASSIGNMENT & FINANCIAL INTEGRITY: ignores client-forged UHID/totals/paymentStatus and rejects fractional paise', async () => {
@@ -290,5 +346,28 @@ describe('HIMS Security, Penetration & OWASP Hardening Suite', () => {
     const patCheck = await Patient.findById(patientRes.body.data.patient._id);
     expect(admCheck?.status).toBe('Admitted');
     expect(patCheck?.uhid).toMatch(/^HIMS-/);
+
+    // Concurrent full-balance payments: only 1 succeeds (201), second is atomically blocked (400)
+    const [payAttempt1, payAttempt2] = await Promise.all([
+      request(app)
+        .post('/api/v1/payments')
+        .set('Authorization', `Bearer ${billingToken}`)
+        .send({ billId: bill._id, amount: 500000, mode: 'UPI' }),
+      request(app)
+        .post('/api/v1/payments')
+        .set('Authorization', `Bearer ${billingToken}`)
+        .send({ billId: bill._id, amount: 500000, mode: 'Card' }),
+    ]);
+
+    const payStatuses = [payAttempt1.status, payAttempt2.status].sort((a, b) => a - b);
+    expect(payStatuses).toEqual([201, 400]);
+
+    const finalBillRes = await request(app)
+      .get(`/api/v1/bills/${bill._id}`)
+      .set('Authorization', `Bearer ${billingToken}`);
+    expect(finalBillRes.status).toBe(200);
+    expect(finalBillRes.body.data.bill.totalPaid).toBe(500000);
+    expect(finalBillRes.body.data.bill.outstandingBalance).toBe(0);
+    expect(finalBillRes.body.data.bill.paymentStatus).toBe('Paid');
   });
 });

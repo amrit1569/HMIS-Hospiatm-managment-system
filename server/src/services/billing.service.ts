@@ -404,24 +404,58 @@ export async function recordPayment(
     ]);
   }
 
-  const payment = await Payment.create({
-    billId: bill._id,
-    patientId: bill.patientId,
-    amount,
-    mode: input.mode,
-    paidAt: input.paidAt ?? new Date(),
-    reference,
-    idempotencyKey: input.idempotencyKey || null,
-    notes: input.notes ?? '',
-    receivedBy,
-  });
+  // Atomically reserve payment room to block concurrent overpayment race conditions
+  const reservedBill = await Bill.findOneAndUpdate(
+    { _id: bill._id, outstandingBalance: { $gte: amount } },
+    { $inc: { totalPaid: amount, outstandingBalance: -amount } },
+    { new: true }
+  );
+  if (!reservedBill) {
+    throw new AppError(
+      'Payment amount cannot exceed the current outstanding balance.',
+      400,
+      [{ field: 'amount', message: 'Exceeds outstanding balance' }]
+    );
+  }
 
-  await recalculateAndSaveBill(bill);
+  let payment;
+  try {
+    payment = await Payment.create({
+      billId: bill._id,
+      patientId: bill.patientId,
+      amount,
+      mode: input.mode,
+      paidAt: input.paidAt ?? new Date(),
+      reference,
+      idempotencyKey: input.idempotencyKey || null,
+      notes: input.notes ?? '',
+      receivedBy,
+    });
+  } catch (err) {
+    // Compensate atomic balance reservation if payment insertion fails (e.g. duplicate idempotency/ref)
+    await Bill.updateOne(
+      { _id: bill._id },
+      { $inc: { totalPaid: -amount, outstandingBalance: amount } }
+    );
+    throw err;
+  }
+
+  const nextStatus =
+    reservedBill.totalPaid === 0
+      ? 'Unpaid'
+      : reservedBill.outstandingBalance === 0
+        ? 'Paid'
+        : 'Partially Paid';
+  const updatedBill = await Bill.findByIdAndUpdate(
+    bill._id,
+    { $set: { paymentStatus: nextStatus } },
+    { new: true }
+  );
 
   const populatedPayment = await Payment.findById(payment._id)
     .populate('billId', 'billNumber grandTotal totalPaid outstandingBalance paymentStatus')
     .populate('patientId', 'uhid fullName phone')
     .populate('receivedBy', 'name role');
 
-  return { payment: populatedPayment, bill };
+  return { payment: populatedPayment, bill: updatedBill ?? reservedBill };
 }
