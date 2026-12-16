@@ -76,10 +76,22 @@ hims-hospital-management/
 ├── .env.example
 ├── .gitignore
 ├── DEVELOPMENT_STATUS.md
+├── docs/                        # PRD, TRD, App Flow, UI/UX Brief, Backend Schema & Implementation Plan
 ├── package.json
 ├── render.yaml
 └── README.md
 ```
+
+---
+
+## Engineering & Architecture Documents (`docs/`)
+
+- [01-PRD.md](docs/01-PRD.md) — Product overview, target roles, user stories, MVP scope, and non-goals
+- [02-TRD.md](docs/02-TRD.md) — Technology stack, layered backend architecture, concurrency locks, and security decisions
+- [03-APP-FLOW.md](docs/03-APP-FLOW.md) — Route inventory, RBAC matrix, end-to-end flows, button actions, and UI states
+- [04-UI-UX-BRIEF.md](docs/04-UI-UX-BRIEF.md) — Color palette, typography, responsive layout behavior, and chart/card conventions
+- [05-BACKEND-SCHEMA.md](docs/05-BACKEND-SCHEMA.md) — Complete Mongoose collections, fields, types, relationships, partial indexes, and ownership rules
+- [06-IMPLEMENTATION-PLAN.md](docs/06-IMPLEMENTATION-PLAN.md) — Phased build plan and deployment verification checklist
 
 ---
 
