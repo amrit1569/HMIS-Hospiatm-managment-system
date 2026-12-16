@@ -12,3 +12,4 @@ export * from './Payment.model';
 export * from './Discharge.model';
 export * from './LabRequest.model';
 export * from './HospitalSettings.model';
+export * from './RevokedToken.model';

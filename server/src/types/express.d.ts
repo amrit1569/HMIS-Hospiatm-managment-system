@@ -14,6 +14,10 @@ declare global {
   namespace Express {
     interface Request {
       user?: AuthenticatedUser;
+      authToken?: {
+        jti?: string;
+        exp?: number;
+      };
     }
   }
 }

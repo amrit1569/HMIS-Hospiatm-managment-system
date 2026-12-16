@@ -1,7 +1,9 @@
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
 import { ROLE_PERMISSIONS, UserRole } from '../config/permissions';
+import { RevokedToken } from '../models/RevokedToken.model';
 import { User } from '../models/User.model';
 import { AppError } from '../utils/AppError';
 import { parsePagination } from '../utils/currency';
@@ -21,9 +23,17 @@ export async function loginUser(email: string, password: string) {
   }
 
   const token = jwt.sign(
-    { sub: String(user._id), role: user.role },
+    {
+      sub: String(user._id),
+      role: user.role,
+      tv: user.tokenVersion ?? 0,
+      jti: crypto.randomUUID(),
+    },
     env.JWT_SECRET,
-    { expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'] }
+    {
+      algorithm: 'HS256',
+      expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'],
+    }
   );
 
   return {
@@ -94,7 +104,19 @@ export async function createUser(input: {
     active: input.active ?? true,
   });
 
-  return user;
+  return User.findById(user._id).populate('doctorId', 'name department speciality');
+}
+
+export async function revokeTokenSession(jti?: string, expSeconds?: number) {
+  if (!jti) return;
+  const expiresAt = expSeconds
+    ? new Date(expSeconds * 1000)
+    : new Date(Date.now() + 24 * 60 * 60 * 1000);
+  await RevokedToken.findOneAndUpdate(
+    { jti },
+    { $setOnInsert: { jti, expiresAt } },
+    { upsert: true }
+  );
 }
 
 export async function updateUser(
@@ -118,13 +140,24 @@ export async function updateUser(
   }
 
   if (input.name !== undefined) user.name = input.name;
-  if (input.role !== undefined) user.role = input.role;
+  let shouldRotateSession = false;
+  if (input.role !== undefined && input.role !== user.role) {
+    user.role = input.role;
+    shouldRotateSession = true;
+  }
   if (input.doctorId !== undefined) {
     user.doctorId = input.doctorId as unknown as typeof user.doctorId;
   }
-  if (input.active !== undefined) user.active = input.active;
+  if (input.active !== undefined && input.active !== user.active) {
+    user.active = input.active;
+    if (!input.active) shouldRotateSession = true;
+  }
   if (input.password) {
     user.passwordHash = await bcrypt.hash(input.password, 12);
+    shouldRotateSession = true;
+  }
+  if (shouldRotateSession) {
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
   }
 
   await user.save();

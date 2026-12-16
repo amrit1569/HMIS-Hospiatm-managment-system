@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
+import { sanitizeMongoOperators } from './middleware/sanitize.middleware';
 import { apiV1Router } from './routes';
 import { AppError } from './utils/AppError';
 
@@ -37,6 +38,7 @@ export function createApp() {
 
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+  app.use(sanitizeMongoOperators);
 
   if (env.NODE_ENV !== 'test') {
     app.use(morgan(':method :url :status :response-time ms'));

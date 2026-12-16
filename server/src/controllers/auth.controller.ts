@@ -8,7 +8,8 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
   return sendSuccess(res, 200, 'Login successful', result);
 });
 
-export const logout = asyncHandler(async (_req: Request, res: Response) => {
+export const logout = asyncHandler(async (req: Request, res: Response) => {
+  await authService.revokeTokenSession(req.authToken?.jti, req.authToken?.exp);
   return sendSuccess(res, 200, 'Logged out successfully', { loggedOut: true });
 });
 

@@ -24,7 +24,7 @@ export const updateDoctor = asyncHandler(async (req: Request, res: Response) => 
 });
 
 export const getDoctorAppointments = asyncHandler(async (req: Request, res: Response) => {
-  const result = await doctorService.getDoctorAppointments(req.params.id, req.query);
+  const result = await doctorService.getDoctorAppointments(req.params.id, req.query, req.user!);
   return sendSuccess(
     res,
     200,

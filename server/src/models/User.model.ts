@@ -8,6 +8,7 @@ export interface IUser extends Document {
   role: UserRole;
   doctorId?: mongoose.Types.ObjectId | null;
   active: boolean;
+  tokenVersion: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,6 +36,7 @@ const userSchema = new Schema<IUser>(
       default: null,
     },
     active: { type: Boolean, default: true },
+    tokenVersion: { type: Number, default: 0 },
   },
   {
     timestamps: true,

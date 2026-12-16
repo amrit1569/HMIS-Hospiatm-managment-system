@@ -8,6 +8,7 @@ import {
   hasAnyPermission,
   hasPermission,
 } from '../config/permissions';
+import { RevokedToken } from '../models/RevokedToken.model';
 import { User } from '../models/User.model';
 import { AppError } from '../utils/AppError';
 import { asyncHandler } from '../utils/asyncHandler';
@@ -15,6 +16,9 @@ import { asyncHandler } from '../utils/asyncHandler';
 interface JwtPayload {
   sub: string;
   role: UserRole;
+  tv?: number;
+  jti?: string;
+  exp?: number;
 }
 
 export const requireAuth = asyncHandler(async (req: Request, _res: Response, next: NextFunction) => {
@@ -28,18 +32,32 @@ export const requireAuth = asyncHandler(async (req: Request, _res: Response, nex
     throw new AppError('Authentication token is missing.', 401);
   }
 
-  const decoded = jwt.verify(token, env.JWT_SECRET) as JwtPayload;
+  const decoded = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] }) as JwtPayload;
   if (!decoded.sub) {
     throw new AppError('Invalid authentication token payload.', 401);
   }
 
-  const user = await User.findById(decoded.sub).select('name email role doctorId active').lean();
+  if (decoded.jti) {
+    const revoked = await RevokedToken.exists({ jti: decoded.jti });
+    if (revoked) {
+      throw new AppError('Session has been logged out. Please sign in again.', 401);
+    }
+  }
+
+  const user = await User.findById(decoded.sub)
+    .select('name email role doctorId active tokenVersion')
+    .lean();
   if (!user) {
     throw new AppError('Account no longer exists.', 401);
   }
   if (!user.active) {
     throw new AppError('Account is deactivated. Contact an administrator.', 403);
   }
+  if ((decoded.tv ?? 0) !== (user.tokenVersion ?? 0)) {
+    throw new AppError('Session invalidated due to account security update. Please sign in again.', 401);
+  }
+
+  req.authToken = { jti: decoded.jti, exp: decoded.exp };
 
   req.user = {
     id: String(user._id),

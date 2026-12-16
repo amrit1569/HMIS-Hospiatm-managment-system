@@ -16,6 +16,19 @@ export function errorHandler(
   res: Response,
   _next: NextFunction
 ): Response {
+  if (
+    typeof err === 'object' &&
+    err !== null &&
+    'type' in err &&
+    (err as { type?: string }).type === 'entity.too.large'
+  ) {
+    return sendError(res, 413, 'Request payload exceeds the 1MB size limit.');
+  }
+
+  if (err instanceof SyntaxError && 'body' in err) {
+    return sendError(res, 400, 'Malformed JSON request payload.');
+  }
+
   if (err instanceof AppError) {
     return sendError(res, err.statusCode, err.message, err.errors);
   }

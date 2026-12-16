@@ -1,5 +1,6 @@
 import { Appointment } from '../models/Appointment.model';
 import { Doctor } from '../models/Doctor.model';
+import { AuthenticatedUser } from '../types/express';
 import { AppError } from '../utils/AppError';
 import { parsePagination } from '../utils/currency';
 
@@ -63,7 +64,14 @@ export async function updateDoctor(id: string, input: Record<string, unknown>) {
   return doctor;
 }
 
-export async function getDoctorAppointments(id: string, query: Record<string, unknown>) {
+export async function getDoctorAppointments(
+  id: string,
+  query: Record<string, unknown>,
+  currentUser: AuthenticatedUser
+) {
+  if (currentUser.role === 'DOCTOR' && currentUser.doctorId && currentUser.doctorId !== id) {
+    throw new AppError('Access denied. You can only view your own assigned appointments.', 403);
+  }
   await getDoctorById(id);
   const { page, limit, skip } = parsePagination(query);
   const filter: Record<string, unknown> = { doctorId: id };
