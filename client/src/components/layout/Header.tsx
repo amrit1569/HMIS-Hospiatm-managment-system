@@ -34,9 +34,11 @@ const ROUTE_TITLES: Record<string, string> = {
 
 function getInitials(name?: string): string {
   if (!name) return 'U';
-  return name
-    .split(' ')
-    .filter(Boolean)
+  const cleaned = name
+    .replace(/^(dr|mr|mrs|ms|prof)\.?\s+/i, '')
+    .trim();
+  const parts = (cleaned || name).split(/\s+/).filter(Boolean);
+  return parts
     .slice(0, 2)
     .map((p) => p[0].toUpperCase())
     .join('');
@@ -57,14 +59,14 @@ export function Header({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-card/95 backdrop-blur-xs px-4 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200/80 bg-white/90 backdrop-blur-md px-4 sm:px-6">
       <div className="flex items-center gap-3 min-w-0">
         <Button
           variant="outline"
           size="icon-sm"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="lg:hidden shrink-0"
+          className="md:hidden shrink-0"
         >
           <Menu className="size-4" />
         </Button>
@@ -101,27 +103,31 @@ export function Header({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex items-center gap-2.5 shrink-0">
         {user && (
           <Badge
             variant="secondary"
-            className="hidden md:inline-flex font-medium bg-teal-50 text-teal-800 border-teal-200"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-full font-semibold px-3 py-1 bg-teal-50 text-teal-800 border border-teal-200/80"
           >
+            <span className="size-1.5 rounded-full bg-teal-500 animate-pulse" />
             {ROLE_LABELS[user.role] ?? user.role}
           </Badge>
         )}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="flex items-center gap-2 px-2 h-10">
-              <Avatar className="size-8">
-                <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
+            <Button
+              variant="ghost"
+              className="flex items-center gap-2.5 px-2 h-10 rounded-full hover:bg-slate-100/80"
+            >
+              <Avatar className="size-8 ring-2 ring-slate-200">
+                <AvatarFallback className="bg-gradient-to-br from-[#0f2942] to-teal-700 text-white text-xs font-bold">
                   {getInitials(user?.name)}
                 </AvatarFallback>
               </Avatar>
               <div className="hidden sm:flex flex-col items-start text-left">
-                <span className="text-sm font-medium leading-none">{user?.name}</span>
-                <span className="text-[11px] text-muted-foreground mt-0.5">{user?.email}</span>
+                <span className="text-sm font-semibold leading-none text-slate-900">{user?.name}</span>
+                <span className="text-[11px] text-slate-500 mt-0.5">{user?.email}</span>
               </div>
             </Button>
           </DropdownMenuTrigger>

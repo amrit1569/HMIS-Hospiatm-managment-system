@@ -35,10 +35,10 @@ import { Admission, Bed, BedStatus, BedType, Patient, Ward, WardType } from '@/t
 import { formatINR, rupeesToPaise } from '@/utils/format';
 
 const BED_CARD_STYLE: Record<BedStatus, string> = {
-  Available: 'border-emerald-300 bg-emerald-50/50',
-  Occupied: 'border-rose-300 bg-rose-50/55',
-  Cleaning: 'border-orange-300 bg-orange-50/55',
-  Maintenance: 'border-slate-300 bg-slate-100/80',
+  Available: 'border-slate-200/90 border-l-4 border-l-emerald-500 bg-white shadow-xs hover:shadow-md',
+  Occupied: 'border-rose-200/90 border-l-4 border-l-rose-500 bg-rose-50/25 shadow-xs hover:shadow-md',
+  Cleaning: 'border-orange-200/90 border-l-4 border-l-orange-500 bg-orange-50/25 shadow-xs hover:shadow-md',
+  Maintenance: 'border-slate-200 border-l-4 border-l-slate-400 bg-slate-50/70',
 };
 
 export function BedsPage() {
@@ -256,20 +256,20 @@ export function BedsPage() {
       ) : (
         <div className="flex flex-col gap-6">
           {Array.from(bedsByWard.entries()).map(([wId, group]) => (
-            <Card key={wId}>
-              <CardHeader className="pb-3 border-b bg-muted/20">
+            <Card key={wId} className="overflow-hidden py-0 gap-0">
+              <CardHeader className="py-3.5 border-b bg-slate-50/80">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <CardTitle className="text-base">{group.wardName}</CardTitle>
                     <CardDescription>{group.wardFloor}</CardDescription>
                   </div>
-                  <Badge variant="outline" className="tabular-nums">
+                  <Badge variant="outline" className="tabular-nums bg-white">
                     {group.items.filter((b) => b.status === 'Available').length} /{' '}
                     {group.items.length} Available
                   </Badge>
                 </div>
               </CardHeader>
-              <CardContent className="p-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <CardContent className="p-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                 {group.items.map((bed) => {
                   const patient =
                     bed.currentPatientId && typeof bed.currentPatientId === 'object'

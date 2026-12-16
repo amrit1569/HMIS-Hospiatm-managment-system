@@ -38,6 +38,32 @@ const STATUS_STYLES: Record<string, string> = {
   Inactive: 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-100',
 };
 
+const DOT_COLORS: Record<string, string> = {
+  Available: 'bg-emerald-500',
+  Occupied: 'bg-rose-500',
+  Cleaning: 'bg-orange-500',
+  Maintenance: 'bg-slate-400',
+  Booked: 'bg-sky-500',
+  Confirmed: 'bg-indigo-500',
+  'Checked-in': 'bg-teal-500',
+  Completed: 'bg-emerald-500',
+  Cancelled: 'bg-rose-500',
+  Admitted: 'bg-sky-500',
+  Discharged: 'bg-slate-400',
+  'Completed with Admin Override': 'bg-amber-500',
+  'Against Medical Advice': 'bg-rose-500',
+  Unpaid: 'bg-rose-500',
+  'Partially Paid': 'bg-amber-500',
+  Paid: 'bg-emerald-500',
+  Requested: 'bg-sky-500',
+  'Sample Collected': 'bg-indigo-500',
+  'In Progress': 'bg-amber-500',
+  Urgent: 'bg-rose-500',
+  Routine: 'bg-slate-400',
+  Active: 'bg-emerald-500',
+  Inactive: 'bg-slate-400',
+};
+
 export function StatusBadge({
   status,
   className,
@@ -47,12 +73,18 @@ export function StatusBadge({
 }) {
   const style =
     STATUS_STYLES[status] ?? 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-100';
+  const dot = DOT_COLORS[status] ?? 'bg-slate-400';
 
   return (
     <Badge
       variant="outline"
-      className={cn('font-medium px-2.5 py-0.5 text-xs whitespace-nowrap', style, className)}
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full font-semibold px-2.5 py-0.5 text-[11px] whitespace-nowrap',
+        style,
+        className
+      )}
     >
+      <span className={cn('size-1.5 rounded-full shrink-0', dot)} />
       {status}
     </Badge>
   );

@@ -73,12 +73,20 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f3f6fa] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#f4f7fb] flex flex-col lg:flex-row">
       {/* Left Brand / Clinical Context Panel */}
-      <div className="bg-[#0c2238] text-white lg:w-[46%] p-8 sm:p-12 flex flex-col justify-between">
-        <div>
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#0b1e33] via-[#102945] to-[#0b3b49] text-white lg:w-[46%] p-8 sm:p-12 flex flex-col justify-between">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-teal-400/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-12 -left-20 size-64 rounded-full bg-sky-400/10 blur-3xl"
+        />
+        <div className="relative">
           <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-teal-500 text-white shadow-sm">
+            <div className="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-teal-400 to-teal-600 text-white shadow-sm ring-1 ring-white/20">
               <Activity className="size-6" />
             </div>
             <div>
@@ -88,7 +96,7 @@ export function LoginPage() {
           </div>
 
           <div className="mt-10 max-w-md">
-            <Badge className="bg-teal-500/20 text-teal-200 border-teal-400/30 mb-4">
+            <Badge className="bg-teal-500/20 text-teal-200 border-teal-400/30 mb-4 rounded-full px-3">
               Connected Care Workflow
             </Badge>
             <h2 className="text-2xl sm:text-3xl font-bold leading-tight">
@@ -99,10 +107,22 @@ export function LoginPage() {
               appointments through atomic ward bed management, itemized billing, and audited
               discharge.
             </p>
+            <div className="mt-6 flex flex-wrap gap-2 text-[11px] font-medium text-teal-100">
+              {['UHID Registry', 'OPD Slots', 'Atomic Beds', 'Paise Billing', 'Audited Discharge'].map(
+                (chip) => (
+                  <span
+                    key={chip}
+                    className="rounded-full bg-white/8 border border-white/12 px-2.5 py-1"
+                  >
+                    {chip}
+                  </span>
+                )
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="mt-8 rounded-xl border border-white/10 bg-white/5 p-4 text-xs text-slate-300 flex items-start gap-3">
+        <div className="relative mt-8 rounded-xl border border-white/12 bg-white/6 backdrop-blur-xs p-4 text-xs text-slate-300 flex items-start gap-3">
           <ShieldCheck className="size-5 text-teal-400 shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold text-white">Demo Environment Notice</p>
@@ -175,11 +195,11 @@ export function LoginPage() {
           </Card>
 
           {/* Quick-fill Demo Role Selector */}
-          <Card className="border-border/80 bg-card/80">
-            <CardHeader className="pb-3">
+          <Card className="border-slate-200/80 bg-white/95">
+            <CardHeader className="pb-2">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-sm">Demo Reviewer Accounts</CardTitle>
-                <Badge variant="outline" className="font-mono text-[11px]">
+                <Badge variant="outline" className="font-mono text-[11px] bg-slate-50">
                   Pass: Demo@1234
                 </Badge>
               </div>
@@ -193,13 +213,13 @@ export function LoginPage() {
                   key={acc.role}
                   type="button"
                   onClick={() => fillDemo(acc.email)}
-                  className="flex flex-col items-start rounded-lg border bg-background p-2.5 text-left transition-colors hover:border-teal-500 hover:bg-teal-50/40"
+                  className="flex flex-col items-start rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 text-left transition-all hover:border-teal-500 hover:bg-teal-50/50 hover:shadow-xs"
                 >
-                  <span className="text-xs font-semibold text-foreground">{acc.label}</span>
-                  <span className="text-[11px] font-mono text-muted-foreground truncate w-full">
+                  <span className="text-xs font-semibold text-slate-900">{acc.label}</span>
+                  <span className="text-[11px] font-mono text-slate-500 truncate w-full">
                     {acc.email}
                   </span>
-                  <span className="text-[10px] text-teal-700 mt-0.5">{acc.note}</span>
+                  <span className="text-[10px] font-medium text-teal-700 mt-0.5">{acc.note}</span>
                 </button>
               ))}
             </CardContent>

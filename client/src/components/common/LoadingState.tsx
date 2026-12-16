@@ -8,10 +8,10 @@ export function LoadingState({ rows = 5, cards = 0 }: { rows?: number; cards?: n
   return (
     <div className="flex flex-col gap-4" role="status" aria-label="Loading content">
       {cards > 0 && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
           {Array.from({ length: cards }).map((_, i) => (
-            <Card key={i}>
-              <CardContent className="p-5 flex flex-col gap-3">
+            <Card key={i} className="py-0 gap-0">
+              <CardContent className="p-4 flex flex-col gap-2.5">
                 <Skeleton className="h-3 w-24" />
                 <Skeleton className="h-7 w-16" />
                 <Skeleton className="h-3 w-32" />
@@ -20,7 +20,7 @@ export function LoadingState({ rows = 5, cards = 0 }: { rows?: number; cards?: n
           ))}
         </div>
       )}
-      <Card>
+      <Card className="py-0 gap-0">
         <CardContent className="p-5 flex flex-col gap-3">
           {Array.from({ length: rows }).map((_, i) => (
             <div key={i} className="flex items-center gap-4">
