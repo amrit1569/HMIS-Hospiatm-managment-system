@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -173,17 +174,22 @@ type CreateBillValues = z.infer<typeof createBillSchema>;
 export function BillingForm({
   admissions,
   existingAdmissionIds,
+  defaultAdmissionId = '',
   isSubmitting = false,
   onSubmit,
   onCancel,
 }: {
   admissions: Admission[];
   existingAdmissionIds: Set<string>;
+  defaultAdmissionId?: string;
   isSubmitting?: boolean;
   onSubmit: (payload: Record<string, unknown>) => Promise<void> | void;
   onCancel?: () => void;
 }) {
-  const unbilledAdmissions = admissions.filter((a) => !existingAdmissionIds.has(a._id));
+  const unbilledAdmissions = useMemo(
+    () => admissions.filter((a) => !existingAdmissionIds.has(a._id)),
+    [admissions, existingAdmissionIds]
+  );
 
   const {
     register,
@@ -207,16 +213,26 @@ export function BillingForm({
   const admissionId = watch('admissionId');
   const category = watch('category');
 
-  const handleAdmissionChange = (admId: string) => {
-    setValue('admissionId', admId);
-    const adm = unbilledAdmissions.find((a) => a._id === admId);
-    if (adm && typeof adm.bedId === 'object') {
-      const bed = adm.bedId as Bed;
-      const wardName = typeof bed.wardId === 'object' ? (bed.wardId as Ward).name : 'Ward';
-      setValue('description', `${wardName} (${bed.bedNumber}) Daily Bed Charge`);
-      setValue('unitPriceRupees', bed.dailyRate / 100);
+  const handleAdmissionChange = useCallback(
+    (admId: string) => {
+      setValue('admissionId', admId);
+      const adm = unbilledAdmissions.find((a) => a._id === admId);
+      if (adm && typeof adm.bedId === 'object') {
+        const bed = adm.bedId as Bed;
+        const wardName = typeof bed.wardId === 'object' ? (bed.wardId as Ward).name : 'Ward';
+        setValue('description', `${wardName} (${bed.bedNumber}) Daily Bed Charge`);
+        setValue('unitPriceRupees', bed.dailyRate / 100);
+      }
+    },
+    [unbilledAdmissions, setValue]
+  );
+
+  useEffect(() => {
+    if (!defaultAdmissionId || admissionId) return;
+    if (unbilledAdmissions.some((a) => a._id === defaultAdmissionId)) {
+      handleAdmissionChange(defaultAdmissionId);
     }
-  };
+  }, [defaultAdmissionId, admissionId, unbilledAdmissions, handleAdmissionChange]);
 
   const submitHandler = async (values: CreateBillValues) => {
     await onSubmit({
@@ -235,8 +251,8 @@ export function BillingForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(submitHandler)} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
+    <form onSubmit={handleSubmit(submitHandler)} className="flex flex-col gap-4 min-w-0">
+      <div className="flex flex-col gap-1.5 min-w-0">
         <Label htmlFor="billAdm">IPD Admission *</Label>
         <Select value={admissionId} onValueChange={handleAdmissionChange}>
           <SelectTrigger id="billAdm" className="w-full">

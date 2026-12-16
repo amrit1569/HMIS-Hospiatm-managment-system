@@ -27,7 +27,7 @@ export function FilterDropdown({
   options,
   placeholder = 'Filter',
   allLabel = 'All',
-  className = 'w-full sm:w-[180px]',
+  className = 'w-full sm:w-[205px]',
 }: FilterDropdownProps) {
   return (
     <Select value={value || 'ALL'} onValueChange={(val) => onChange(val === 'ALL' ? '' : val)}>

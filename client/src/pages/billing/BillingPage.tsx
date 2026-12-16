@@ -230,6 +230,7 @@ export function BillingPage() {
           <BillingForm
             admissions={admissionsQuery.data?.data ?? []}
             existingAdmissionIds={existingAdmissionIds}
+            defaultAdmissionId={searchParams.get('admissionId') ?? ''}
             isSubmitting={createMutation.isPending}
             onCancel={() => setCreateOpen(false)}
             onSubmit={async (payload) => {
