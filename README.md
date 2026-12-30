@@ -1,1 +1,1 @@
-# HMIS-Hospiatm-managment-system
+# HMIS-Hospital-managment-system
